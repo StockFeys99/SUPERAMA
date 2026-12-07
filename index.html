@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Superama</title>
+<meta name="theme-color" content="#247A1D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Superama">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:#1d1d2b;background:#ffffff}
+*{box-sizing:border-box}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit}
+a{color:#1c6316}a:hover{color:#124a0e}
+button{transition:transform .12s ease, background-color .2s ease, color .2s ease, border-color .2s ease}
+button:active{transform:scale(0.96)}
+@keyframes supUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
+@keyframes supFade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.sup-sheet{animation:supUp .26s ease-out}
+.sup-fade{animation:supFade .3s ease-out}
+header,nav,main,section,[data-theme]{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+[data-theme="coffre"]{background:#0d1422 !important;color:#e6ebf5 !important}
+[data-theme="coffre"] header,[data-theme="coffre"] nav{background:#111a2c !important;border-color:#22304a !important}
+[data-theme="coffre"] [style*="background: #ffffff"]{background:#162238 !important}
+[data-theme="coffre"] [style*="background: #fafbfd"],[data-theme="coffre"] [style*="background: #f7f8fb"],[data-theme="coffre"] [style*="background: #f0f1f6"],[data-theme="coffre"] [style*="background: #f3f4f8"],[data-theme="coffre"] [style*="background: #f6f7fa"],[data-theme="coffre"] [style*="background: #eceef4"],[data-theme="coffre"] [style*="background: #e9ebf2"]{background:#1d2a44 !important}
+[data-theme="coffre"] [style*="background: #fdf0f4"]{background:#3a1728 !important;border-color:#6b2a45 !important}
+[data-theme="coffre"] [style*="background: #eef7ec"],[data-theme="coffre"] [style*="background: #e3f1e1"]{background:#11301c !important;border-color:#24563a !important}
+[data-theme="coffre"] [style*="background: #eef4fc"]{background:#15284a !important}
+[data-theme="coffre"] [style*="background: #fbf6ea"]{background:#2f2610 !important;border-color:#5a4718 !important}
+[data-theme="coffre"] [style*="#e4e6ee"],[data-theme="coffre"] [style*="#eef0f5"],[data-theme="coffre"] [style*="#c9ccd8"],[data-theme="coffre"] [style*="#d3d6e1"],[data-theme="coffre"] [style*="#e1e3ec"]{border-color:#2c3b5a !important}
+[data-theme="coffre"] [style*="color: #1d1d2b"],[data-theme="coffre"] [style*="color: #2b2e3d"],[data-theme="coffre"] [style*="color: #3b3f52"]{color:#e6ebf5 !important}
+[data-theme="coffre"] [style*="color: #4a4e63"],[data-theme="coffre"] [style*="color: #5f6377"]{color:#a3b3cf !important}
+[data-theme="coffre"] [style*="color: #a3184a"]{color:#ff8fb6 !important}
+[data-theme="coffre"] [style*="color: #1c6316"],[data-theme="coffre"] [style*="color: #124a0e"]{color:#86e09a !important}
+[data-theme="coffre"] [style*="color: #0f2f6b"]{color:#a9c9ff !important}
+[data-theme="coffre"] [style*="color: #6b4600"]{color:#f3c46b !important}
+[data-theme="coffre"] input,[data-theme="coffre"] textarea{background:#0f1830 !important;color:#e6ebf5 !important;border-color:#33456a !important;color-scheme:dark}
+@media (prefers-reduced-motion: reduce){button{transition:none}button:active{transform:none}.sup-sheet,.sup-fade{animation:none}}
+</style>
+<style>
+html,body{height:100%;background:#f5f6fa}
+#app [data-theme]{width:100% !important;max-width:560px;margin:0 auto;height:100vh !important;height:100dvh !important;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#app [data-theme="coffre"]{background:#0d1422 !important}
+input,textarea{font-size:16px}
+</style>
+</head>
+<body>
+<template id="tpl">
+
+<div data-theme="{{rootTheme}}" style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #f5f6fa; overflow: hidden; font-family: 'Figtree', system-ui, sans-serif; color: #1d1d2b">
+
+<header style="background: #ffffff; padding: 16px 20px 14px; border-bottom: 1px solid #e4e6ee; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 36px">
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goBack}}" style="background: #f0f1f6; border: none; border-radius: 999px; padding: 8px 14px; min-height: 36px; font-size: 13px; font-weight: 700; color: #3b3f52">← {{backLabel}}</button>
+</sc-if>
+<div style="display: flex; align-items: center; gap: 6px; margin-left: auto">
+<button onClick="{{switchSpace}}" aria-label="{{switchAria}}" style="{{switchStyle}}">
+<sc-if value="{{inCoffre}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="12" cy="12" r="3.5"></circle><path d="M12 8.5v1.2M12 14.3v1.2M8.5 12h1.2M14.3 12h1.2M6 20v1.5M18 20v1.5"></path></svg></sc-if>
+<sc-if value="{{notCoffre}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="5" cy="6" r="1.6"></circle><circle cx="19" cy="7" r="2"></circle><circle cx="17" cy="19" r="1.4"></circle><circle cx="6" cy="18" r="1.8"></circle><path d="M6.4 7l3.6 3M17.3 8.2l-3 2.4M16.2 17.8l-2.4-3.6M7.5 17l2.8-2.6"></path></svg></sc-if>
+<span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05"><span style="font-size: 15px; font-weight: 800; letter-spacing: 0.2px">Superama</span><span style="{{spaceLabelStyle}}">{{spaceLabel}} ⇄</span></span>
+</button>
+<button onClick="{{toggleLogoMenu}}" aria-label="Menu Superama" style="width: 40px; height: 40px; border-radius: 999px; border: none; background: #f0f1f6; color: #3b3f52; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center">⋯</button>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="{{titleStyle}}">{{screenTitle}}</h1>
+<sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{toggleMail}}" aria-label="{{mailAria}}" style="{{mailBtnStyle}}">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.7l-5.8 3.4 1.5-6.5-5-4.4 6.6-.6z"></path></svg>
+<sc-if value="{{hasMail}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #124a0e; color: #ffffff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff">{{mailCount}}</span></sc-if>
+</button>
+</sc-if>
+<sc-if value="{{inCoffre}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleCfMore}}" style="min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #2b2e3d; font-size: 14px; font-weight: 800">{{cfMoreLabel}}</button>
+</sc-if>
+<sc-if value="{{isProject}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{togglePMenu}}" aria-label="Options du projet" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: none; background: #f0f1f6; color: #2b2e3d; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="19" cy="12" r="1.9"></circle></svg></button>
+</sc-if>
+</div>
+<div style="font-size: 13px; color: #5f6377">{{screenSub}}</div>
+</header>
+
+<main style="flex: 1; overflow-y: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 18px">
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="background: #e3f1e1; color: #124a0e; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 700">{{toast}}</div>
+</sc-if>
+
+<!-- ============ AUJOURD'HUI ============ -->
+<sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+
+
+<section style="background: #ffffff; border: 2px solid #e8b8cb; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 16px; font-weight: 800">Mes priorités du jour</span>
+<span style="font-size: 12px; font-weight: 700; color: #a3184a">{{prioCountLabel}}</span>
+</div>
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{prioRules}}</div>
+<sc-for list="{{prioTasks}}" as="pt" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 4px; background: #fdf3f7; border-radius: 12px; padding: 2px 6px 2px 0">
+<button onClick="{{pt.toggle}}" aria-label="{{pt.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{pt.circleStyle}}"><sc-if value="{{pt.isDone}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span></button>
+<span style="flex: 1; font-size: 14px; font-weight: 700; line-height: 1.3">{{pt.t}}</span>
+<span style="{{pt.amasStyle}}">{{pt.amasName}}</span>
+<button onClick="{{pt.togglePrio}}" aria-label="{{pt.prioAria}}" style="width: 36px; height: 36px; flex: none; border: none; border-radius: 8px; background: none; color: #5f6377; font-size: 16px; font-weight: 800">×</button>
+</div>
+</sc-for>
+<sc-if value="{{noPrio}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Pas encore de priorités aujourd’hui. Ma suggestion :</div>
+<sc-for list="{{prioSugg}}" as="ps" hint-placeholder-count="3">
+<div style="font-size: 13px; font-weight: 600; padding-left: 6px">• {{ps.t}}<span style="font-weight: 700; color: #8a4b00">{{ps.quickTag}}</span></div>
+</sc-for>
+<button onClick="{{acceptPrioSugg}}" style="{{btnPrimary}}">Choisir ces priorités</button>
+<div style="font-size: 12px; color: #5f6377">Ou glisse n’importe quelle tâche vers la gauche → « Priorité ».</div>
+</sc-if>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px">
+<span style="font-size: 13px; font-weight: 700; color: #3b3f52; flex: none">Je suis :</span>
+<sc-for list="{{whereFilters}}" as="wf" hint-placeholder-count="5">
+<button onClick="{{wf.pick}}" style="{{wf.style}}">{{wf.l}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377; line-height: 1.4">{{whereHint}}</div>
+</section>
+
+<sc-if value="{{hasPrevu}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Prévu aujourd’hui <span style="font-weight: 600; color: #5f6377">({{prevuCount}})</span></h2>
+<sc-for list="{{prevu}}" as="task" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; border: 1px solid #e4e6ee; overflow: hidden">
+<div onPointerDown="{{task.pd}}" onPointerUp="{{task.pu}}" style="display: flex; gap: 2px; align-items: flex-start; padding: 8px 2px 12px 4px; touch-action: pan-y">
+<button onClick="{{task.toggle}}" aria-label="{{task.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{task.circleStyle}}"><sc-if value="{{task.isDone}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px">
+<div style="{{task.titleStyle}}">{{task.t}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="{{task.typeStyle}}">{{task.typeLabel}}</span>
+<span style="{{task.amasStyle}}">{{task.amasName}}</span>
+<sc-if value="{{task.hasEst}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 600; color: #4a4e63">{{task.estLabel}}</span></sc-if>
+<sc-if value="{{task.hasWhere}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4a4e63">· {{task.whereLabel}}</span></sc-if>
+</div>
+</div>
+<button onClick="{{task.more}}" aria-label="{{task.moreLabel}}" style="width: 44px; height: 44px; flex: none; background: none; border: none; display: flex; align-items: center; justify-content: center; color: #5f6377"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+<sc-if value="{{task.actionsOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<button onClick="{{task.openSheet}}" style="{{actEdit}}">Modifier</button>
+<button onClick="{{task.report}}" style="{{actReport}}">Reporter</button>
+<button onClick="{{task.openSheet}}" style="{{actBlock}}">Bloquée par…</button>
+<button onClick="{{task.toggleShare}}" style="{{actShare}}">{{task.shareLabel}}</button>
+<button onClick="{{task.togglePrio}}" style="{{actPrio}}">{{task.prioLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 16px; font-weight: 800">Mes habitudes</span>
+<button onClick="{{toggleHabitEdit}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">{{habitEditLabel}}</button>
+</div>
+<sc-for list="{{habitRows}}" as="h" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px">
+<button onClick="{{h.toggleToday}}" aria-label="{{h.aria}}" style="{{h.checkStyle}}"><sc-if value="{{h.doneToday}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></button>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 15px; font-weight: 700">{{h.name}}</span>
+<span style="font-size: 12px; color: #4a4e63">{{h.freqLabel}} · {{h.progress}}</span>
+<span style="{{h.streakStyle}}">{{h.streak}}</span>
+<sc-if value="{{habitEdit}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #3b3f52">Commencée le <input type="date" value="{{h.since}}" onChange="{{h.onSince}}" style="min-height: 36px; font-size: 14px; padding: 4px 6px; border-radius: 8px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b"></label>
+</sc-if>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 76px; text-align: right">
+<span style="{{h.bigStyle}}">{{h.big}}</span>
+<span style="font-size: 11px; font-weight: 700; color: #5f6377">{{h.bigUnit}} d’affilée</span>
+<sc-if value="{{h.hasSmall}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #5f6377">{{h.small}}</span></sc-if>
+<span style="display: flex; gap: 2px"><sc-for list="{{h.days}}" as="dd" hint-placeholder-count="7"><button onClick="{{dd.pick}}" aria-label="{{dd.aria}}" style="{{dd.style}}">{{dd.l}}</button></sc-for></span>
+</span>
+<sc-if value="{{habitEdit}}" hint-placeholder-val="{{ false }}"><button onClick="{{h.remove}}" aria-label="{{h.removeAria}}" style="min-height: 36px; padding: 4px 10px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #a3184a">Retirer</button></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{habitEdit}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #dfe2ea; padding-top: 10px">
+<label for="hab-new" style="font-size: 12px; font-weight: 800; color: #3b3f52; text-transform: uppercase; letter-spacing: 0.6px">Nouvelle habitude</label>
+<input id="hab-new" value="{{habitDraft}}" onChange="{{onHabitDraft}}" placeholder="Ex. : lire 20 minutes" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{habitFreqChips}}" as="c" hint-placeholder-count="6">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<label for="hab-since" style="font-size: 12px; font-weight: 700; color: #3b3f52">Commencée le (laisse vide si tu commences aujourd’hui)</label>
+<input id="hab-since" type="date" value="{{habitSince}}" onChange="{{onHabitSince}}" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{addHabit}}" style="{{btnPrimary}}">Ajouter l’habitude</button>
+</div>
+</sc-if>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">{{planWeekLabel}}</div>
+<div style="font-size: 15px; font-weight: 600; line-height: 1.35">{{planningIntro}}</div>
+</div>
+<button onClick="{{togglePlanning}}" style="{{btnPrimary}}">{{planningBtn}}</button>
+<sc-if value="{{planningOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{days}}" as="day" hint-placeholder-count="7">
+<button onClick="{{day.edit}}" style="{{day.style}}">
+<span style="font-weight: 700; min-width: 72px; text-align: left">{{day.label}}</span>
+<span style="flex: 1; text-align: left">{{day.shiftLabel}}</span>
+<span style="font-weight: 600; color: #1c6316; text-align: right">{{day.free}}</span>
+</button>
+</sc-for>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<div style="background: #f1f7ef; border: 1.5px solid #b9d8b3; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 800">Horaires du {{editLabel}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="5">
+<button onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; font-weight: 700; color: #4a4e63">Autres horaires</div>
+<div style="display: flex; align-items: flex-end; gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+<label for="shift-start" style="font-size: 12px; color: #4a4e63">Début</label>
+<input id="shift-start" type="time" value="{{customS}}" onChange="{{onCS}}" style="min-height: 44px; font-size: 16px; padding: 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+<label for="shift-end" style="font-size: 12px; color: #4a4e63">Fin</label>
+<input id="shift-end" type="time" value="{{customE}}" onChange="{{onCE}}" style="min-height: 44px; font-size: 16px; padding: 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+</div>
+<button onClick="{{applyCustom}}" style="min-height: 44px; padding: 8px 16px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 15px; font-weight: 700">OK</button>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{clearDay}}" style="{{btnSecondary}}">Effacer</button>
+<button onClick="{{closeEdit}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</div>
+</sc-if>
+<div style="font-size: 12px; color: #5f6377">Touche un jour, choisis un horaire : on passe tout seul au jour suivant.</div>
+<button onClick="{{proposeWeek}}" style="{{btnPropose}}">Proposer l’organisation de ma semaine</button>
+<sc-if value="{{planNeedShifts}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; font-weight: 700; color: #8a4b00">Saisis au moins un jour pour que je puisse proposer une organisation.</div></sc-if>
+</div>
+</sc-if>
+</section>
+
+<sc-if value="{{planShown}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 2px solid #b9d8b3; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; font-weight: 800">{{planTitle}}</div>
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.45">Échéances d’abord, puis relances rapides, puis le reste. Déplace une tâche avec ‹ › ou repousse-la. Hypothèses : 3 h disponibles les jours travaillés, 6 h les jours de repos ; durée inconnue ou NE = 1 h.</div>
+<sc-for list="{{planDays}}" as="pd" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: #f7f8fb">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline">
+<span style="font-size: 14px; font-weight: 800">{{pd.label}}</span>
+<span style="{{pd.capStyle}}">{{pd.capLabel}}</span>
+</div>
+<span style="font-size: 12px; color: #4a4e63">{{pd.shiftLabel}}</span>
+<sc-if value="{{pd.hasConflict}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #8a4b00; background: #fff4e5; border-radius: 8px; padding: 6px 8px">{{pd.conflict}}</span></sc-if>
+<sc-if value="{{pd.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Rien de prévu.</span></sc-if>
+<sc-for list="{{pd.items}}" as="it" hint-placeholder-count="2">
+<div style="{{it.boxStyle}}">
+<div style="display: flex; gap: 8px; align-items: baseline">
+<span style="font-size: 12px; font-weight: 800; color: #1c6316; min-width: 44px">{{it.est}}</span>
+<span style="font-size: 13px; font-weight: 600; flex: 1; line-height: 1.3">{{it.t}}</span>
+<sc-if value="{{it.confirmed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; color: #124a0e">✓ confirmée</span></sc-if>
+</div>
+<sc-if value="{{it.movable}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 6px; justify-content: flex-end">
+<button onClick="{{it.prev}}" aria-label="{{it.prevLabel}}" style="{{planArrow}}">‹</button>
+<button onClick="{{it.next}}" aria-label="{{it.nextLabel}}" style="{{planArrow}}">›</button>
+<button onClick="{{it.toggleConfirm}}" aria-label="{{it.confirmAria}}" style="{{it.confirmStyle}}">{{it.confirmLabel}}</button>
+<button onClick="{{it.defer}}" aria-label="{{it.deferLabel}}" style="{{planDefer}}">Plus tard</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{hasOverflow}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #fff7ec">
+<span style="font-size: 14px; font-weight: 800; color: #8a4b00">À repousser à la semaine suivante ({{overflowCount}})</span>
+<span style="font-size: 12px; color: #6b4a1a">Touche un jour pour la remettre dans la semaine.</span>
+<sc-for list="{{overflowShown}}" as="it" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; background: #ffffff; border-radius: 10px; padding: 8px 10px">
+<div style="display: flex; gap: 8px; align-items: baseline">
+<span style="font-size: 12px; font-weight: 700; color: #8a4b00; min-width: 44px">{{it.est}}</span>
+<span style="font-size: 13px; flex: 1; line-height: 1.35">{{it.t}}</span>
+</div>
+<button onClick="{{it.thisWeek}}" style="min-height: 40px; border-radius: 10px; border: none; background: #1c6316; color: #ffffff; font-size: 13px; font-weight: 800">Mettre cette semaine</button>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{it.dayBtns}}" as="db" hint-placeholder-count="7">
+<button onClick="{{db.pick}}" aria-label="{{db.aria}}" style="min-height: 36px; border-radius: 8px; border: 1.5px solid #e1c9a2; background: #fffaf2; font-size: 12px; font-weight: 800; color: #6b4a1a">{{db.l}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{overflowMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{overflowToggle}}" style="min-height: 40px; border-radius: 10px; border: 1.5px solid #e1c9a2; background: #ffffff; color: #8a4b00; font-size: 13px; font-weight: 800">{{overflowToggleLabel}}</button></sc-if>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #f3f4f8">
+<span style="font-size: 14px; font-weight: 800; color: #2b2e3d">Toutes les autres tâches</span>
+<span style="font-size: 12px; color: #4a4e63">Celles que la proposition n’a pas retenues (sans urgence, bloquées, sans durée…). Touche un jour pour l’ajouter à ta semaine.</span>
+<button onClick="{{othersToggle}}" style="{{btnSecondary}}">{{othersToggleLabel}}</button>
+<sc-if value="{{othersOpen}}" hint-placeholder-val="{{ false }}">
+<input value="{{othersSearch}}" onChange="{{onOthersSearch}}" placeholder="Chercher une tâche ou un projet" aria-label="Chercher une tâche" style="min-height: 42px; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<sc-if value="{{noOthers}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Aucune tâche ne correspond.</span></sc-if>
+<sc-for list="{{otherGroups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px"><span style="{{g.dotStyle}}"></span><span style="font-size: 12px; font-weight: 800; letter-spacing: 0.4px">{{g.name}}</span></span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px; background: #ffffff; border-radius: 10px; padding: 8px 10px">
+<span style="font-size: 13px; line-height: 1.35; color: #1d1d2b">{{it.t}}</span>
+<span style="font-size: 11px; color: #5f6377">{{it.meta}}</span>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{it.dayBtns}}" as="db" hint-placeholder-count="7"><button onClick="{{db.pick}}" aria-label="{{db.aria}}" style="min-height: 34px; border-radius: 8px; border: 1.5px solid #c9ccd8; background: #fafbfd; font-size: 12px; font-weight: 800; color: #3b3f52">{{db.l}}</button></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</sc-if>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{acceptPlan}}" style="{{btnPrimary}}">{{acceptLabel}}</button>
+<button onClick="{{closePlan}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+<sc-if value="{{planAccepted}}" hint-placeholder-val="{{ false }}"><button onClick="{{replan}}" style="min-height: 40px; border: none; background: none; color: #4a4e63; font-size: 13px; font-weight: 700; text-decoration: underline">Repartir d’une nouvelle proposition</button></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{planCollapsed}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{openPlan}}" style="text-align: left; display: flex; align-items: center; gap: 12px; background: #ffffff; border: 2px solid #b9d8b3; border-radius: 16px; padding: 14px 16px">
+<span style="font-size: 22px" aria-hidden="true">🗓️</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 800; color: #1d1d2b">Planning de la semaine validé</span><span style="font-size: 12px; color: #4a4e63">{{planSummary}}</span></span>
+<span style="font-size: 13px; font-weight: 800; color: #1c6316">Revoir ›</span>
+</button>
+</sc-if>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Récap</span>
+<span style="font-size: 13px; font-weight: 700; color: #1c6316">{{doneWeekCount}} accomplies cette semaine</span>
+</div>
+<button onClick="{{toggleLastWeek}}" style="{{btnSecondary}}">{{lastWeekBtn}}</button>
+<button onClick="{{toggleWeekDone}}" style="{{btnSecondary}}">{{weekDoneBtn}}</button>
+<sc-if value="{{weekDoneOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{weekDoneEmpty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #4a4e63">Rien de coché depuis lundi pour l’instant.</div></sc-if>
+<sc-for list="{{weekGroups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="{{g.headStyle}}">{{g.title}}</span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<span style="font-size: 13px; color: #2b2e3d; padding-left: 8px">✓ {{it.t}}</span>
+</sc-for>
+</div>
+</sc-for>
+</sc-if>
+<button onClick="{{openReview}}" style="{{btnPropose}}">Lancer la revue du dimanche (10 min)</button>
+<sc-if value="{{lastWeekOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{lastWeekEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Pas encore d’historique pour la semaine dernière : Superama compte les tâches accomplies depuis que tu l’utilises. Le récap se remplira dès lundi prochain.</div>
+</sc-if>
+<sc-for list="{{lastWeekGroups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="{{g.headStyle}}">{{g.title}}</span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<span style="font-size: 13px; color: #2b2e3d; padding-left: 8px">✓ {{it.t}}</span>
+</sc-for>
+</div>
+</sc-for>
+</sc-if>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Échéances des 7 prochains jours</h2>
+<div style="font-size: 12px; color: #5f6377; margin-top: -4px">Glisse une tâche vers la gauche (ou touche « ⋯ ») pour la modifier.</div>
+<sc-if value="{{noUpcoming}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #4a4e63">Aucune échéance cette semaine.</div></sc-if>
+<sc-for list="{{upcoming}}" as="task" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; border: 1px solid #e4e6ee; overflow: hidden">
+<div onPointerDown="{{task.pd}}" onPointerUp="{{task.pu}}" style="display: flex; gap: 2px; align-items: flex-start; padding: 8px 2px 12px 4px; touch-action: pan-y">
+<button onClick="{{task.toggle}}" aria-label="{{task.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{task.circleStyle}}"><sc-if value="{{task.isDone}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px">
+<div style="{{task.titleStyle}}">{{task.t}}</div>
+<sc-if value="{{task.hasTags}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-if value="{{task.isPrio}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #b3155a; color: #ffffff">Priorité du jour</span></sc-if><sc-if value="{{task.toFill}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #fff1e0; color: #8a4b00">À compléter</span></sc-if><sc-if value="{{task.hasWhere}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f0f1f6; color: #3b3f52">{{task.whereLabel}}</span></sc-if><sc-if value="{{task.hasSess}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #e6efff; color: #1f4f99">{{task.sessLabel}}</span></sc-if></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="{{task.typeStyle}}">{{task.typeLabel}}</span>
+<span style="{{task.amasStyle}}">{{task.amasName}}</span>
+<sc-if value="{{task.hasDue}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 600; color: #4a4e63">{{task.dueLabel}}</span></sc-if>
+<sc-if value="{{task.hasEst}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; color: #4a4e63">· {{task.estLabel}}</span></sc-if>
+<sc-if value="{{task.hasWho}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4a4e63">· {{task.who}}</span></sc-if>
+<sc-if value="{{task.isShared}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #e3f1e1; color: #124a0e">Partagé</span></sc-if>
+</div>
+<sc-if value="{{task.blocked}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: #8a4b00; background: #fff4e5; border-radius: 8px; padding: 6px 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Bloquée · après : {{task.depsText}}</span></div></sc-if>
+<sc-if value="{{task.hasNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #5f6377; line-height: 1.4">{{task.note}}</div></sc-if>
+</div>
+<button onClick="{{task.more}}" aria-label="{{task.moreLabel}}" style="width: 44px; height: 44px; flex: none; background: none; border: none; display: flex; align-items: center; justify-content: center; color: #5f6377"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+<sc-if value="{{task.actionsOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<button onClick="{{task.openSheet}}" style="{{actEdit}}">Modifier</button>
+<button onClick="{{task.report}}" style="{{actReport}}">Reporter</button>
+<button onClick="{{task.openSheet}}" style="{{actBlock}}">Bloquée par…</button>
+<button onClick="{{task.toggleShare}}" style="{{actShare}}">{{task.shareLabel}}</button>
+<button onClick="{{task.togglePrio}}" style="{{actPrio}}">{{task.prioLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Relances &amp; attentes <span style="font-size: 13px; font-weight: 700; color: #5f6377">· {{relancesCount}}</span></h2>
+<div style="font-size: 13px; color: #5f6377; margin-top: -4px">Ce que d’autres doivent faire : tu n’as plus à le garder en tête.</div>
+<button onClick="{{toggleRel}}" style="{{btnSecondary}}">{{relBtn}}</button>
+<sc-if value="{{relOpen}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.45">Pour chaque personne : ce qu’il y a à relancer, puis une suggestion de message à réécrire à ta façon.</div>
+<sc-for list="{{relGroups}}" as="rg" hint-placeholder-count="2">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 800">{{rg.person}} <span style="font-size: 13px; font-weight: 600; color: #5f6377">· {{rg.count}} sujet(s)</span></span>
+<sc-for list="{{rg.subjects}}" as="sj" hint-placeholder-count="2">
+<span style="font-size: 14px; color: #2b2e3d; padding-left: 4px">• {{sj.t}}</span>
+</sc-for>
+<span style="font-size: 12px; font-weight: 800; color: #3b3f52; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px">Message proposé</span>
+<textarea value="{{rg.text}}" onChange="{{rg.onText}}" rows="5" aria-label="{{rg.aria}}" style="font-size: 15px; line-height: 1.45; padding: 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: vertical"></textarea>
+<button onClick="{{rg.copy}}" style="min-height: 42px; border-radius: 10px; border: 1.5px solid #1c6316; background: #ffffff; color: #1c6316; font-size: 14px; font-weight: 800">{{rg.copyLabel}}</button>
+</div>
+</sc-for>
+</sc-if>
+<sc-for list="{{relances}}" as="task" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; border: 1px solid #e4e6ee; overflow: hidden">
+<div onPointerDown="{{task.pd}}" onPointerUp="{{task.pu}}" style="display: flex; gap: 2px; align-items: flex-start; padding: 8px 2px 12px 4px; touch-action: pan-y">
+<button onClick="{{task.toggle}}" aria-label="{{task.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{task.circleStyle}}"><sc-if value="{{task.isDone}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px">
+<div style="{{task.titleStyle}}">{{task.t}}</div>
+<sc-if value="{{task.hasTags}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-if value="{{task.isPrio}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #b3155a; color: #ffffff">Priorité du jour</span></sc-if><sc-if value="{{task.toFill}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #fff1e0; color: #8a4b00">À compléter</span></sc-if><sc-if value="{{task.hasWhere}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f0f1f6; color: #3b3f52">{{task.whereLabel}}</span></sc-if><sc-if value="{{task.hasSess}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #e6efff; color: #1f4f99">{{task.sessLabel}}</span></sc-if></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="{{task.typeStyle}}">{{task.typeLabel}}</span>
+<span style="{{task.amasStyle}}">{{task.amasName}}</span>
+<sc-if value="{{task.hasWho}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: #4a4e63">auprès de : {{task.who}}</span></sc-if>
+</div>
+<sc-if value="{{task.hasNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #5f6377; line-height: 1.4">{{task.note}}</div></sc-if>
+</div>
+<button onClick="{{task.more}}" aria-label="{{task.moreLabel}}" style="width: 44px; height: 44px; flex: none; background: none; border: none; display: flex; align-items: center; justify-content: center; color: #5f6377"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+<sc-if value="{{task.actionsOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<button onClick="{{task.openSheet}}" style="{{actEdit}}">Modifier</button>
+<button onClick="{{task.report}}" style="{{actReport}}">Reporter</button>
+<button onClick="{{task.openSheet}}" style="{{actBlock}}">Bloquée par…</button>
+<button onClick="{{task.toggleShare}}" style="{{actShare}}">{{task.shareLabel}}</button>
+<button onClick="{{task.togglePrio}}" style="{{actPrio}}">{{task.prioLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 600; line-height: 1.4">{{unplannedCount}} éléments sans date à planifier · {{blockedCount}} bloqués en attente d’une autre tâche</div>
+<button onClick="{{goAmas}}" style="{{btnSecondary}}">Voir mes Amas</button>
+</section>
+</sc-if>
+
+<!-- ============ AMAS : liste ============ -->
+<sc-if value="{{isAmasList}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{amasCards}}" as="a" hint-placeholder-count="6">
+<button onClick="{{a.open}}" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; text-align: left; width: 100%">
+<div style="display: flex; align-items: center; gap: 12px; width: 100%">
+<span style="{{a.badgeStyle}}">{{a.initial}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 16px; font-weight: 800; color: #1d1d2b; text-transform: uppercase; letter-spacing: 0.6px">{{a.name}}</span>
+<span style="font-size: 13px; color: #5f6377">{{a.summary}}</span>
+<sc-if value="{{a.hasBadges}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px">
+<sc-if value="{{a.hasLate}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #a3184a; color: #ffffff">{{a.lateLabel}}</span></sc-if>
+<sc-if value="{{a.hasBlocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: #fff1e0; color: #8a4b00">{{a.blockedLabel}}</span></sc-if>
+<sc-if value="{{a.hasRelances}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: #fde8ee; color: #a3184a">{{a.relancesLabel}}</span></sc-if>
+</span></sc-if>
+</span>
+<span style="font-size: 13px; font-weight: 700; color: #3b3f52">{{a.pctLabel}}</span>
+</div>
+<span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{a.barStyle}}"></span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- ============ AMAS : détail ============ -->
+<sc-if value="{{isAmasDetail}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{projCards}}" as="p" hint-placeholder-count="4">
+<button onClick="{{p.open}}" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; text-align: left; width: 100%">
+<span style="font-size: 16px; font-weight: 800; color: #1d1d2b">{{p.name}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #f0f1f6; color: #3b3f52">{{p.countLabel}}</span>
+<sc-if value="{{p.hasNew}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #e3f1e1; color: #124a0e">{{p.newLabel}}</span></sc-if>
+<sc-if value="{{p.hasLate}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #a3184a; color: #ffffff">{{p.lateLabel}}</span></sc-if>
+<sc-if value="{{p.hasBlocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #fff1e0; color: #8a4b00">{{p.blockedLabel}}</span></sc-if>
+<sc-if value="{{p.hasNotes}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #eef0fb; color: #3d3a9e">{{p.notesLabel}}</span></sc-if>
+<sc-if value="{{p.hasRelances}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #fde8ee; color: #a3184a">{{p.relancesLabel}}</span></sc-if>
+</span>
+<span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{p.barStyle}}"></span></span>
+</button>
+</sc-for>
+<div style="background: #ffffff; border: 1.5px dashed #b9bdcc; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<label for="amas-new-proj" style="font-size: 14px; font-weight: 800">+ Nouveau dans {{curAmasUpper}}</label>
+<div style="display: flex; gap: 6px">
+<button onClick="{{kindProjet}}" style="{{kindProjetStyle}}">Projet (tâches)</button>
+<button onClick="{{kindListe}}" style="{{kindListeStyle}}">Liste (courses, idées…)</button>
+</div>
+<div style="display: flex; gap: 8px">
+<input id="amas-new-proj" value="{{newProjName}}" onChange="{{onNewProj}}" placeholder="Nom du projet" style="flex: 1; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{createProjHere}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Créer</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ PROJET ============ -->
+<sc-if value="{{isProject}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{isTaskProj}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #e9ebf2; padding: 4px; border-radius: 12px">
+<button onClick="{{viewListe}}" style="{{segPList}}">Liste</button>
+<button onClick="{{viewCarte}}" style="{{segPCarte}}">Carte</button>
+<button onClick="{{viewNotes}}" style="{{segPNotes}}">Notes</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isProjList}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{openCtx}}" aria-label="Ouvrir la fiche contexte complète" style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%">
+<span style="display: flex; justify-content: space-between; align-items: center; width: 100%">
+<span style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Fiche contexte</span>
+<span style="font-size: 12px; font-weight: 800; color: #1c6316">Voir tout ›</span>
+</span>
+<span style="font-size: 14px; line-height: 1.5; color: #2b2e3d">{{proj.ctxShort}}</span>
+<span style="font-size: 12px; color: #4a4e63">{{proj.metaLine}}</span>
+<sc-if value="{{proj.hasRecurring}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0b6662; background: #e3f6f4; border-radius: 10px; padding: 8px 10px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"></path><path d="M20 4v5h-5"></path><path d="M20 12a8 8 0 0 1-14 5.3L4 15"></path><path d="M4 20v-5h5"></path></svg>
+<span>{{proj.recurring}}</span>
+</span>
+</sc-if>
+</button>
+
+<sc-if value="{{proj.hasSteps}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Modèle — étapes de chaque élément</div>
+<sc-for list="{{proj.stepList}}" as="step" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 26px; height: 26px; flex: none; border-radius: 999px; background: #efebfd; color: #4a33b8; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{step.n}}</span>
+<span style="font-size: 14px; color: #2b2e3d">{{step.label}}</span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{proj.hasCounter}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Extraits pour les réseaux</span>
+<span style="font-size: 22px; font-weight: 800">{{hess}} <span style="font-size: 14px; font-weight: 600; color: #5f6377">/ 40 à 70</span></span>
+</div>
+<span style="display: block; width: 100%; height: 10px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{hessBar}}"></span></span>
+<div style="display: flex; gap: 8px">
+<button onClick="{{hessMinus}}" aria-label="Retirer un extrait" style="{{btnSecondary}}">−1</button>
+<button onClick="{{hessPlus}}" style="{{btnPrimary}}">+1 extrait monté</button>
+<button onClick="{{hessPlus5}}" style="{{btnSecondary}}">+5</button>
+</div>
+</section>
+</sc-if>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">{{projListTitle}} <span style="font-weight: 600; color: #5f6377">({{proj.openCount}})</span></h2>
+<button onClick="{{toggleQuick}}" aria-label="Ajouter une tâche dans ce projet" style="{{quickBtnStyle}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<sc-if value="{{quickOpen}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; gap: 8px">
+<input value="{{quickAdd}}" onChange="{{onQuickAdd}}" onKeyDown="{{onQuickKey}}" aria-label="{{quickPlaceholder}}" placeholder="{{quickPlaceholder}}" style="flex: 1; min-height: 46px; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<button onClick="{{addQuick}}" style="min-height: 46px; padding: 8px 14px; border: none; border-radius: 12px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Ajouter</button>
+</div>
+</sc-if>
+<sc-if value="{{isTaskProj}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{projTasks}}" as="task" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; background: #ffffff; border-radius: 14px; border: 1px solid #e4e6ee; overflow: hidden">
+<div onPointerDown="{{task.pd}}" onPointerUp="{{task.pu}}" style="display: flex; gap: 2px; align-items: flex-start; padding: 8px 2px 12px 4px; touch-action: pan-y">
+<button onClick="{{task.toggle}}" aria-label="{{task.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{task.circleStyle}}"><sc-if value="{{task.isDone}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px">
+<div style="{{task.titleStyle}}">{{task.t}}</div>
+<sc-if value="{{task.hasTags}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-if value="{{task.isPrio}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #b3155a; color: #ffffff">Priorité du jour</span></sc-if><sc-if value="{{task.toFill}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #fff1e0; color: #8a4b00">À compléter</span></sc-if><sc-if value="{{task.hasWhere}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f0f1f6; color: #3b3f52">{{task.whereLabel}}</span></sc-if><sc-if value="{{task.hasSess}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #e6efff; color: #1f4f99">{{task.sessLabel}}</span></sc-if></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="{{task.typeStyle}}">{{task.typeLabel}}</span>
+<sc-if value="{{task.hasDue}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; color: #4a4e63">{{task.dueLabel}}</span></sc-if>
+<sc-if value="{{task.hasEst}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; color: #4a4e63">· {{task.estLabel}}</span></sc-if>
+<sc-if value="{{task.hasWho}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4a4e63">· auprès de : {{task.who}}</span></sc-if>
+<sc-if value="{{task.isShared}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #e3f1e1; color: #124a0e">Partagé</span></sc-if>
+</div>
+<sc-if value="{{task.blocked}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: #8a4b00; background: #fff4e5; border-radius: 8px; padding: 6px 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Bloquée · après : {{task.depsText}}</span></div></sc-if>
+<sc-if value="{{task.hasNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #5f6377; line-height: 1.4">{{task.note}}</div></sc-if>
+</div>
+<button onClick="{{task.more}}" aria-label="{{task.moreLabel}}" style="width: 44px; height: 44px; flex: none; background: none; border: none; display: flex; align-items: center; justify-content: center; color: #5f6377"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+<sc-if value="{{task.actionsOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<button onClick="{{task.openSheet}}" style="{{actEdit}}">Modifier</button>
+<button onClick="{{task.report}}" style="{{actReport}}">Reporter</button>
+<button onClick="{{task.openSheet}}" style="{{actBlock}}">Bloquée par…</button>
+<button onClick="{{task.toggleShare}}" style="{{actShare}}">{{task.shareLabel}}</button>
+<button onClick="{{task.togglePrio}}" style="{{actPrio}}">{{task.prioLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{proj.allDone}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #1c6316; font-weight: 700">Tout est fait dans ce projet. Bravo !</div></sc-if>
+</sc-if>
+<sc-if value="{{isListProj}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; overflow: hidden">
+<sc-for list="{{projTasks}}" as="li" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 2px; border-bottom: 1px solid #eef0f4; padding: 2px 6px 2px 2px">
+<button onClick="{{li.toggle}}" aria-label="{{li.toggleLabel}}" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; background: none; border: none; padding: 0"><span style="{{li.circleStyle}}"></span></button>
+<span style="flex: 1; font-size: 15px; font-weight: 600; line-height: 1.3">{{li.t}}</span>
+<button onClick="{{li.openSheet}}" aria-label="{{li.moreLabel}}" style="width: 40px; height: 40px; flex: none; background: none; border: none; color: #5f6377; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{proj.allDone}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #1c6316; font-weight: 700">Tout est coché !</div></sc-if>
+</sc-if>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{showDoneWeek}}" style="{{doneWeekBtn}}">{{doneWord}} cette semaine ({{proj.doneWeek}})</button>
+<button onClick="{{showDoneAll}}" style="{{doneAllBtn}}">Depuis le début ({{proj.doneAll}})</button>
+</div>
+<sc-if value="{{showDoneList}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{doneListEmpty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Rien d’accompli sur cette période pour l’instant.</span></sc-if>
+<sc-for list="{{doneList}}" as="dt" hint-placeholder-count="2">
+<div style="display: flex; gap: 8px; align-items: baseline">
+<span style="font-size: 13px; color: #1c6316; font-weight: 800">✓</span>
+<span style="font-size: 13px; flex: 1; color: #2b2e3d">{{dt.t}}</span>
+<span style="font-size: 12px; color: #5f6377">{{dt.when}}</span>
+<button onClick="{{dt.undo}}" style="min-height: 32px; padding: 4px 8px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 11px; font-weight: 700; color: #3b3f52">Rouvrir</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{isProjNotes}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<label for="note-new" style="{{secTitle}}">Nouvelle note</label>
+<textarea id="note-new" value="{{noteDraft}}" onChange="{{onNoteDraft}}" placeholder="Une idée, une envie, une référence, une question… (#étiquette possible)" style="min-height: 84px; font-size: 16px; padding: 10px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: vertical; font-family: inherit"></textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{noteTagChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<button onClick="{{tagManageToggle}}" style="align-self: flex-start; min-height: 32px; border: none; background: none; padding: 0; color: #3d3a9e; font-size: 13px; font-weight: 700; text-decoration: underline">{{tagManageLabel}}</button>
+<sc-if value="{{tagManage}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; background: #f4f4fc; border-radius: 12px; padding: 10px">
+<sc-for list="{{tagRows}}" as="tg" hint-placeholder-count="4">
+<div style="display: flex; gap: 6px; align-items: center">
+<input value="{{tg.value}}" onChange="{{tg.onChange}}" aria-label="{{tg.aria}}" style="flex: 1; min-height: 38px; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<sc-if value="{{tg.changed}}" hint-placeholder-val="{{ false }}"><button onClick="{{tg.rename}}" style="min-height: 38px; padding: 4px 10px; border-radius: 8px; border: none; background: #3d3a9e; color: #ffffff; font-size: 12px; font-weight: 800">Renommer</button></sc-if>
+<button onClick="{{tg.remove}}" aria-label="Retirer" style="min-width: 38px; min-height: 38px; border-radius: 8px; border: 1px solid #e8b8cb; background: #ffffff; color: #a3184a; font-weight: 800">✕</button>
+</div>
+</sc-for>
+<div style="display: flex; gap: 6px">
+<input value="{{newTag}}" onChange="{{onNewTag}}" placeholder="Nouvelle étiquette" aria-label="Nouvelle étiquette" style="flex: 1; min-height: 38px; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<button onClick="{{addTag}}" style="min-height: 38px; padding: 4px 12px; border-radius: 8px; border: none; background: #3d3a9e; color: #ffffff; font-size: 13px; font-weight: 800">Ajouter</button>
+</div>
+<button onClick="{{restoreTags}}" style="align-self: flex-start; border: none; background: none; padding: 0; color: #5f6377; font-size: 12px; text-decoration: underline">Remettre les étiquettes par défaut</button>
+</div>
+</sc-if>
+<button onClick="{{addNote}}" style="{{btnPrimary}}">Ajouter la note</button>
+</section>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 13px; font-weight: 800; color: #3b3f52">{{noteCount}}</span>
+<button onClick="{{openNotePoint}}" style="min-height: 40px; padding: 6px 12px; border-radius: 999px; border: none; background: #3d3a9e; color: #ffffff; font-size: 13px; font-weight: 800">Faire le point avec Claude</button>
+</div>
+<div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px"><sc-for list="{{noteFilterChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<input value="{{noteSearch}}" onChange="{{onNoteSearch}}" placeholder="Chercher dans les notes" aria-label="Chercher dans les notes" style="min-height: 42px; font-size: 15px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<sc-if value="{{noNotes}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #4a4e63; line-height: 1.45; padding: 8px 2px">{{noNotesText}}</div></sc-if>
+<sc-for list="{{noteRows}}" as="n" hint-placeholder-count="3">
+<div style="{{n.cardStyle}}">
+<sc-if value="{{n.notEditing}}" hint-placeholder-val="{{ true }}"><span style="font-size: 15px; color: #1d1d2b; line-height: 1.45; white-space: pre-wrap">{{n.text}}</span></sc-if>
+<sc-if value="{{n.editing}}" hint-placeholder-val="{{ false }}">
+<textarea value="{{n.editText}}" onChange="{{n.onEditText}}" aria-label="Modifier la note" style="min-height: 84px; font-size: 15px; padding: 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; font-family: inherit"></textarea>
+<div style="display: flex; gap: 6px"><button onClick="{{n.saveEdit}}" style="flex: 1; min-height: 38px; border-radius: 10px; border: none; background: {{accent}}; color: #ffffff; font-weight: 800">Enregistrer</button><button onClick="{{n.cancelEdit}}" style="min-height: 38px; padding: 4px 12px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-weight: 700; color: #3b3f52">Annuler</button></div>
+</sc-if>
+<span style="font-size: 12px; color: #5f6377">{{n.meta}}</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button onClick="{{n.pin}}" aria-label="{{n.pinAria}}" style="min-width: 36px; min-height: 32px; border-radius: 8px; border: 1px solid #ecd9a8; background: #ffffff; color: #9a5b00; font-size: 16px">{{n.pinLabel}}</button>
+<button onClick="{{n.edit}}" style="min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Modifier</button>
+<button onClick="{{n.toTask}}" style="min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">→ En faire une tâche</button>
+<button onClick="{{n.del}}" style="min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid #e8b8cb; background: #ffffff; font-size: 12px; font-weight: 700; color: #a3184a">{{n.delLabel}}</button>
+</div>
+</div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{isProjCarte}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.45">Glisse pour te déplacer, pince pour zoomer (molette sur ordinateur). Touche une bulle pour la modifier.</div>
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<button onClick="{{carte.zoomOut}}" aria-label="Dézoomer" style="min-width: 40px; min-height: 40px; border-radius: 10px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 18px; font-weight: 800; color: #2b2e3d">−</button>
+<span style="font-size: 12px; font-weight: 700; color: #4a4e63; min-width: 44px; text-align: center">{{carte.zoomLabel}}</span>
+<button onClick="{{carte.zoomIn}}" aria-label="Zoomer" style="min-width: 40px; min-height: 40px; border-radius: 10px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 18px; font-weight: 800; color: #2b2e3d">+</button>
+<button onClick="{{carte.fit}}" style="min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Tout voir</button>
+<button onClick="{{carte.reset}}" style="min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Recentrer</button>
+<button onClick="{{carte.linkToggle}}" style="min-height: 40px; padding: 6px 10px; border-radius: 10px; border: none; background: #c27c00; color: #ffffff; font-size: 13px; font-weight: 800">{{carte.linkBtn}}</button>
+</div>
+<sc-if value="{{carte.linkOn}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; color: #6b4600; background: #fbf6ea; border-radius: 10px; padding: 8px 10px">{{carte.linkHint}}</div></sc-if>
+<div style="{{carte.viewStyle}}" onPointerDown="{{carte.onDown}}" onPointerMove="{{carte.onMove}}" onPointerUp="{{carte.onUp}}" onPointerCancel="{{carte.onUp}}" onPointerLeave="{{carte.onUp}}" onWheel="{{carte.onWheel}}">
+<div style="{{carte.boxStyle}}">
+<svg width="358" height="{{carte.h}}" viewBox="{{carte.viewBox}}" style="position: absolute; top: 0; left: 0" aria-hidden="true">
+<sc-for list="{{carte.paths}}" as="pa" hint-placeholder-count="3">
+<path d="{{pa.d}}" fill="none" stroke="{{pa.stroke}}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="{{pa.dash}}"></path>
+</sc-for>
+</svg>
+<div style="{{carte.rootStyle}}">{{carte.rootName}}</div>
+<sc-for list="{{carte.nodes}}" as="nd" hint-placeholder-count="4">
+<button onClick="{{nd.open}}" aria-label="{{nd.aria}}" style="{{nd.style}}">
+<span style="{{nd.titleStyle}}">{{nd.t}}</span>
+<span style="font-size: 11px; font-weight: 700; color: #4a4e63">{{nd.meta}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #4a4e63">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 5px; border: 2px solid #5b3fd1; background: #ffffff; display: block"></span>À faire</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 5px; border: 2px dashed #8f93a8; background: #f7f8fb; display: block"></span>Bloquée</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 5px; background: #e3f1e1; display: block"></span>Faite</span>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ============ CAPTURE ============ -->
+<sc-if value="{{isCapture}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<label for="capture-input" style="font-size: 15px; font-weight: 700">Qu’est-ce que tu as en tête ?</label>
+<input id="capture-input" value="{{draft}}" onChange="{{onDraft}}" onKeyDown="{{onKey}}" placeholder="Ex. : rappeler Scavivaldy pour caler le rdv" style="width: 100%; font-size: 16px; padding: 14px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; outline-color: #247a1d">
+<button onClick="{{addDraft}}" style="{{btnPrimary}}">Ajouter à la boîte de réception</button>
+<div style="font-size: 12px; color: #5f6377">Superama te propose un rangement : tu valides ou tu changes, puis 4 petites questions.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Boîte de réception <span style="font-weight: 600; color: #5f6377">({{inboxCount}})</span></h2>
+<sc-if value="{{inboxEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 16px; font-size: 14px; color: #3b3f52">Boîte vide. Tout est rangé.</div>
+</sc-if>
+<sc-for list="{{inboxItems}}" as="item" hint-placeholder-count="3">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">{{item.t}}</span>
+<span style="font-size: 12px; color: #5f6377">{{item.src}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; background: #f1f7ef; border-radius: 10px; padding: 10px">
+<span style="font-size: 12px; font-weight: 700; color: #4a4e63">Rangement proposé</span>
+<span style="font-size: 14px; font-weight: 800; color: #1c6316">{{item.suggLabel}}</span>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{item.accept}}" style="{{btnPrimary}}">Valider</button>
+<button onClick="{{item.change}}" style="{{btnSecondary}}">{{item.changeLabel}}</button>
+</div>
+<sc-if value="{{item.choosing}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; font-weight: 700; color: #5f6377">Dans quel Amas ?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{item.amasChips}}" as="chip" hint-placeholder-count="6">
+<button onClick="{{chip.pick}}" style="{{chip.style}}">{{chip.name}}</button>
+</sc-for>
+</div>
+<sc-if value="{{item.hasAmas}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; font-weight: 700; color: #5f6377">Dans quel projet ?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{item.projChips}}" as="chip" hint-placeholder-count="3">
+<button onClick="{{chip.pick}}" style="{{chip.style}}">{{chip.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+<label for="new-proj" style="font-size: 12px; font-weight: 700; color: #4a4e63">Ou créer un nouveau projet</label>
+<input id="new-proj" value="{{newProjName}}" onChange="{{onNewProj}}" placeholder="Nom du projet" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+<button onClick="{{item.createProj}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Créer</button>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<!-- ============ CALENDRIER ============ -->
+<sc-if value="{{isCal}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #e9ebf2; padding: 4px; border-radius: 12px">
+<button onClick="{{modeMois}}" style="{{segMois}}">Mois</button>
+<button onClick="{{modeSemaine}}" style="{{segSemaine}}">Semaine</button>
+<button onClick="{{modeListe}}" style="{{segListe}}">Liste</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 13px; font-weight: 700; color: #3b3f52">Afficher :</span>
+<div style="display: flex; gap: 6px">
+<button onClick="{{viewMoi}}" style="{{pillMoi}}">Tout</button>
+<button onClick="{{viewPartage}}" style="{{pillPartage}}">Calendrier partagé</button>
+</div>
+</div>
+<div style="font-size: 13px; color: #5f6377; line-height: 1.4; margin-top: -6px">{{calHint}}</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{addEvent}}" style="flex: 1; min-height: 46px; border-radius: 12px; border: none; background: #c2570c; color: #ffffff; font-size: 15px; font-weight: 800">+ Événement</button>
+<button onClick="{{toggleRules}}" style="{{btnSecondary}}">{{rulesBtn}}</button>
+</div>
+
+<sc-if value="{{rulesOpen}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 15px; font-weight: 800">Que partager automatiquement ?</div>
+<sc-for list="{{ruleToggles}}" as="rt" hint-placeholder-count="4">
+<button onClick="{{rt.toggle}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e1e3ec; background: #fafbfd; text-align: left">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{rt.l}}</span>
+<span style="font-size: 12px; color: #5f6377">{{rt.sub}}</span>
+</span>
+<span style="{{rt.switchStyle}}"><span style="{{rt.knobStyle}}"></span></span>
+</button>
+</sc-for>
+<div style="font-size: 12px; font-weight: 700; color: #4a4e63">Partager tout un Amas</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{amasShare}}" as="chip" hint-placeholder-count="6">
+<button onClick="{{chip.toggle}}" style="{{chip.style}}">{{chip.name}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.45">Et pour une tâche précise : glisse-la vers la gauche puis touche « Partager ».</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isMois}}" hint-placeholder-val="{{ true }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{monthPrev}}" aria-label="Mois précédent" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #f0f1f6; color: #2b2e3d; font-size: 18px; font-weight: 800">‹</button>
+<span style="font-size: 17px; font-weight: 800">{{monthLabel}}</span>
+<button onClick="{{monthNext}}" aria-label="Mois suivant" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #f0f1f6; color: #2b2e3d; font-size: 18px; font-weight: 800">›</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{weekHeads}}" as="h" hint-placeholder-count="7">
+<span style="text-align: center; font-size: 11px; font-weight: 700; color: #5f6377; padding: 4px 0">{{h.l}}</span>
+</sc-for>
+<sc-for list="{{monthCells}}" as="cell" hint-placeholder-count="35">
+<button onClick="{{cell.select}}" aria-label="{{cell.aria}}" style="{{cell.style}}">
+<span style="{{cell.numStyle}}">{{cell.dn}}</span>
+<span style="display: flex; gap: 3px; justify-content: center; min-height: 6px">
+<sc-for list="{{cell.dots}}" as="dot" hint-placeholder-count="1">
+<span style="{{dot.style}}"></span>
+</sc-for>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isSemaine}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+<button onClick="{{weekPrev}}" aria-label="Semaine précédente" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #f0f1f6; color: #2b2e3d; font-size: 18px; font-weight: 800">‹</button>
+<span style="font-size: 15px; font-weight: 800">{{weekLabel}}</span>
+<button onClick="{{weekNext}}" aria-label="Semaine suivante" style="width: 44px; height: 44px; border: none; border-radius: 12px; background: #f0f1f6; color: #2b2e3d; font-size: 18px; font-weight: 800">›</button>
+</div>
+<div style="display: grid; grid-template-columns: 26px repeat(7, minmax(0, 1fr)); gap: 2px">
+<span></span>
+<sc-for list="{{weekCols}}" as="col" hint-placeholder-count="7">
+<button onClick="{{col.select}}" aria-label="{{col.aria}}" style="{{col.headStyle}}"><span style="font-size: 10px; font-weight: 700; text-transform: uppercase">{{col.wd}}</span><span style="font-size: 15px; font-weight: 800">{{col.dn}}</span></button>
+</sc-for>
+<span style="font-size: 9px; color: #5f6377; padding-top: 2px">jour</span>
+<sc-for list="{{weekCols}}" as="col" hint-placeholder-count="7">
+<span style="display: flex; flex-direction: column; gap: 2px; min-height: 22px; padding: 2px 0">
+<sc-for list="{{col.allday}}" as="b" hint-placeholder-count="1">
+<span style="{{b.style}}"></span>
+</sc-for>
+</span>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: 26px repeat(7, minmax(0, 1fr)); gap: 2px">
+<span style="position: relative; height: 416px">
+<sc-for list="{{hours}}" as="hr" hint-placeholder-count="8">
+<span style="{{hr.style}}">{{hr.l}}</span>
+</sc-for>
+</span>
+<sc-for list="{{weekCols}}" as="col" hint-placeholder-count="7">
+<span style="position: relative; height: 416px; border-radius: 6px; background: repeating-linear-gradient(to bottom, #f4f5f9 0px, #f4f5f9 1px, #ffffff 1px, #ffffff 52px)">
+<sc-for list="{{col.blocks}}" as="blk" hint-placeholder-count="1">
+<span style="{{blk.style}}">{{blk.l}}</span>
+</sc-for>
+</span>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377; padding: 0 4px">Barres en haut : tâches et événements du jour (touche un jour pour le détail). Blocs : horaires de travail.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showDayDetail}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 800">{{selLabel}}</h2>
+<sc-if value="{{hasSelFree}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; color: #1c6316; background: #eef7ec; border-radius: 10px; padding: 8px 10px">{{selFree}}</div></sc-if>
+<sc-if value="{{selEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 14px; font-size: 14px; color: #4a4e63">Rien de prévu ce jour-là.</div>
+</sc-if>
+<sc-for list="{{selEvents}}" as="ev" hint-placeholder-count="2">
+<button onClick="{{ev.open}}" style="display: flex; gap: 10px; align-items: center; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 10px 12px; text-align: left; width: 100%">
+<span style="font-size: 12px; font-weight: 700; color: #3b3f52; min-width: 74px">{{ev.time}}</span>
+<span style="{{ev.style}}">{{ev.t}}</span>
+</button>
+</sc-for>
+<button onClick="{{addEvent}}" style="min-height: 42px; border-radius: 12px; border: 1.5px dashed #e3a77a; background: #fffaf6; color: #a8480a; font-size: 14px; font-weight: 700">+ Ajouter un événement ce jour-là</button>
+</section>
+</sc-if>
+
+<sc-if value="{{isListe}}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Prochains jours</h2>
+<sc-for list="{{nearDays}}" as="day" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 12px">
+<div style="{{day.badgeStyle}}"><span style="font-size: 11px; font-weight: 700; text-transform: uppercase">{{day.wd}}</span><span style="font-size: 20px; font-weight: 800; line-height: 1">{{day.dn}}</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center">
+<sc-if value="{{day.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Rien de prévu</span></sc-if>
+<sc-for list="{{day.events}}" as="ev" hint-placeholder-count="1">
+<div style="{{ev.style}}">{{ev.t}}</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Plus loin</h2>
+<sc-for list="{{farEvents}}" as="ev" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; align-items: center; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 12px">
+<span style="font-size: 13px; font-weight: 700; color: #3b3f52; min-width: 92px">{{ev.dateLabel}}</span>
+<div style="{{ev.style}}">{{ev.t}}</div>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</sc-if>
+
+<!-- ============ TABLEAU DE BORD ============ -->
+<sc-if value="{{isDash}}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 700; color: #3b3f52">Blocs affichés</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{blockChips}}" as="bc" hint-placeholder-count="7">
+<button onClick="{{bc.toggle}}" aria-pressed="{{bc.on}}" style="{{bc.style}}">{{bc.l}}</button>
+</sc-for>
+</div>
+</section>
+
+<sc-if value="{{vis.sante}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Santé des Amas</div>
+<sc-for list="{{bSante}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.open}}" style="text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid #e4e6ee; background: #ffffff">
+<span style="display: flex; align-items: center; gap: 8px"><span style="{{a.dotStyle}}"></span><span style="font-size: 13px; font-weight: 800; letter-spacing: 0.4px; flex: 1; color: #1d1d2b">{{a.name}}</span><span style="{{a.statusStyle}}">{{a.status}}</span></span>
+<span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{a.stats}}" as="st" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; align-items: center; background: #f7f8fb; border-radius: 10px; padding: 6px 2px"><span style="{{st.style}}">{{st.v}}</span><span style="font-size: 11px; color: #5f6377">{{st.l}}</span></span></sc-for>
+</span>
+<span style="font-size: 12px; color: #3b3f52; line-height: 1.35">{{a.next}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 6px; background: #eceef4; border-radius: 999px; overflow: hidden; display: block"><span style="{{a.bar}}"></span></span><span style="font-size: 11px; font-weight: 700; color: #4a4e63">{{a.pct}} faits</span></span>
+<span style="font-size: 11px; font-weight: 700; color: #5f6377">⏱ {{a.spent}}</span>
+</button>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.faire}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="{{blockTitle}}">À faire maintenant</span><span style="font-size: 12px; font-weight: 700; color: #4a4e63">{{doableTotal}}</span></div>
+<span style="font-size: 12px; color: #4a4e63">Ni faites, ni bloquées, ni en attente d’autrui. Suit le filtre « Je suis » d’Aujourd’hui. Coche pour terminer, touche le titre pour ouvrir.</span>
+<sc-if value="{{noDoable}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #1c6316; font-weight: 700">Rien de faisable pour l’instant.</span></sc-if>
+<sc-for list="{{bDoable}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 8px"><span style="{{g.dotStyle}}"></span><span style="font-size: 12px; font-weight: 800; letter-spacing: 0.4px">{{g.name}}</span><span style="font-size: 12px; color: #5f6377">· {{g.n}}</span></span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
+<button onClick="{{it.check}}" aria-label="Marquer comme faite" style="width: 28px; height: 28px; flex: none; border-radius: 8px; border: 2px solid #c9ccd8; background: #ffffff"></button>
+<button onClick="{{it.open}}" style="flex: 1; text-align: left; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600; color: #1d1d2b; line-height: 1.3">{{it.t}}</span><span style="font-size: 11px; color: #5f6377">{{it.meta}}</span></button>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #5f6377">{{g.more}}</span>
+</div>
+</sc-for>
+<button onClick="{{doableToggle}}" style="{{btnSecondary}}">{{doableToggleLabel}}</button>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.charge}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Charge de la semaine</div>
+<span style="font-size: 12px; color: #4a4e63">{{loadNote}} Temps libre estimé : 3 h les jours travaillés, 6 h les jours de repos.</span>
+<sc-for list="{{bLoad}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 800">{{d.l}} <span style="font-weight: 500; color: #5f6377">· {{d.sub}}</span></span><span style="font-weight: 800">{{d.v}}</span></span>
+<span style="display: block; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{d.bar}}"></span></span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.dorment}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Projets qui dorment</div>
+<span style="font-size: 12px; color: #4a4e63">Rien de fait ni de temps noté depuis 14 jours.</span>
+<sc-if value="{{noSleep}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #1c6316; font-weight: 700">Tous tes projets ont bougé récemment.</span></sc-if>
+<sc-for list="{{bSleepShown}}" as="p" hint-placeholder-count="4">
+<button onClick="{{p.open}}" style="text-align: left; display: flex; align-items: center; gap: 10px; border: none; background: none; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<span style="{{p.dotStyle}}"></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{p.name}} <span style="font-size: 11px; font-weight: 700; color: #5f6377">· {{p.amas}}</span></span><span style="font-size: 12px; color: #4a4e63">{{p.sub}}</span></span>
+</button>
+</sc-for>
+<sc-if value="{{sleepMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{toggleSleepAll}}" style="{{btnSecondary}}">{{sleepMoreLabel}}</button></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.frise}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Grandes dates à venir</div>
+<div style="display: flex; gap: 0; overflow-x: auto; padding: 4px 2px 6px">
+<sc-for list="{{bFrise}}" as="f" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 104px; position: relative">
+<span style="{{f.jStyle}}">{{f.j}}</span>
+<span style="display: flex; align-items: center; width: 100%"><span style="flex: 1; height: 2px; background: #d3d6e1; display: block"></span><span style="{{f.dotStyle}}"></span><span style="flex: 1; height: 2px; background: #d3d6e1; display: block"></span></span>
+<span style="font-size: 12px; font-weight: 800; color: #1d1d2b">{{f.date}}</span>
+<span style="font-size: 11px; color: #4a4e63; text-align: center; line-height: 1.3; padding: 0 4px">{{f.l}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.sport}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Séries d’habitudes</div>
+<sc-for list="{{habitRows}}" as="h" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 14px; font-weight: 700">{{h.name}}</span><span style="font-size: 12px; color: #4a4e63">{{h.progress}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end"><span style="{{h.bigStyle}}">{{h.big}}</span><span style="font-size: 11px; color: #5f6377">{{h.bigUnit}} d’affilée</span></span>
+</div>
+</sc-for>
+<div style="{{secDivider}}"></div>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="{{blockTitle}}">Aperçu du Coffre</span>
+<button onClick="{{bCoffre.toggle}}" style="min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">{{bCoffre.toggleLabel}}</button>
+</div>
+<sc-if value="{{bCoffreOn}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{bCoffre.open}}" style="text-align: left; border: none; border-radius: 14px; padding: 12px 14px; background: linear-gradient(145deg, #0f2f6b, #1f5fbf); color: #ffffff; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.9">Liquidités disponibles</span>
+<span style="font-size: 24px; font-weight: 800">{{bCoffre.liquid}}</span>
+<span style="font-size: 12px; opacity: 0.9">{{bCoffre.sub}}</span>
+</button>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.kpi}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Chiffres clés</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: #f7f8fb; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 26px; font-weight: 800">{{k.value}}</span>
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.3">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.donebk}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Tâches accomplies</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{doneKpis}}" as="k" hint-placeholder-count="3">
+<div style="background: #f3f8f2; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 24px; font-weight: 800; color: #124a0e">{{k.value}}</span>
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.3">{{k.label}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.next}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Échéances à venir · 14 jours</div>
+<sc-if value="{{noDueFrise}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #4a4e63">Aucune échéance dans les 14 prochains jours.</span></sc-if>
+<div style="display: flex; overflow-x: auto; padding: 4px 2px 6px">
+<sc-for list="{{bDueFrise}}" as="f" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 128px; max-width: 128px">
+<span style="{{f.jStyle}}">{{f.j}}</span>
+<span style="display: flex; align-items: center; width: 100%"><span style="flex: 1; height: 2px; background: #d3d6e1; display: block"></span><span style="{{f.dotStyle}}"></span><span style="flex: 1; height: 2px; background: #d3d6e1; display: block"></span></span>
+<span style="font-size: 12px; font-weight: 800; color: #1d1d2b">{{f.date}} · {{f.n}}</span>
+<sc-for list="{{f.items}}" as="it" hint-placeholder-count="2"><button onClick="{{it.open}}" style="border: none; background: #f7f8fb; border-radius: 8px; padding: 4px 6px; font-size: 11px; color: #3b3f52; text-align: center; line-height: 1.3; width: 118px">{{it.t}}</button></sc-for>
+<sc-if value="{{f.hasMore}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; color: #5f6377">{{f.more}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{vis.types}}" hint-placeholder-val="{{ true }}">
+<section style="{{blockStyle}}">
+<div style="{{blockTitle}}">Ce qui reste, par type</div>
+<sc-for list="{{typeBars}}" as="tb" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; min-width: 88px">{{tb.l}}</span>
+<span style="flex: 1; height: 12px; background: #eceef4; border-radius: 999px; overflow: hidden; display: block"><span style="{{tb.bar}}"></span></span>
+<span style="font-size: 13px; font-weight: 700; min-width: 20px; text-align: right">{{tb.n}}</span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{noBlocks}}" hint-placeholder-val="{{ false }}">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 16px; font-size: 14px; color: #3b3f52">Aucun bloc affiché. Réactive-en un au-dessus.</div>
+</sc-if>
+</sc-if>
+
+<!-- ============ ARCHIVES ============ -->
+<sc-if value="{{isArchives}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Ce que tu as archivé : invisible partout ailleurs, mais récupérable à tout moment.</div>
+<sc-if value="{{archEmpty}}" hint-placeholder-val="{{ false }}"><div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 16px; font-size: 14px; color: #3b3f52">Rien d’archivé pour l’instant.</div></sc-if>
+<sc-for list="{{archItems}}" as="ar" hint-placeholder-count="2">
+<div style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.5px">{{ar.kindLabel}}</span>
+<span style="font-size: 15px; font-weight: 700">{{ar.t}}</span>
+<span style="font-size: 12px; color: #4a4e63">{{ar.where}}</span>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ar.restore}}" style="{{btnPrimary}}">Restaurer</button>
+<button onClick="{{ar.remove}}" style="min-height: 46px; padding: 12px 16px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 15px; font-weight: 700">{{ar.removeLabel}}</button>
+</div>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- ============ COFFRE ============ -->
+<sc-if value="{{isCoffre}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{cfMoreOpen}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cfMore}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{cf.isHome}}" hint-placeholder-val="{{ true }}">
+<section style="background: linear-gradient(145deg, #0f2f6b 0%, #1f5fbf 70%, #3f86e0 100%); border-radius: 20px; padding: 18px; color: #ffffff; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 22px rgba(15,47,107,0.28)">
+<span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.9">Liquidités disponibles</span>
+<span style="font-size: 36px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1">{{cf.liquid}}</span>
+<span style="font-size: 13px; opacity: 0.92">{{cf.heroSub}}</span>
+<span style="font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.16); border-radius: 10px; padding: 6px 10px; align-self: flex-start">{{cf.heroAfter}}</span>
+<sc-if value="{{cf.hasHeroDebts}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; opacity: 0.92">{{cf.heroDebts}}</span></sc-if>
+</section>
+
+<sc-if value="{{cf.hasDueNow}}" hint-placeholder-val="{{ false }}">
+<section style="background: #fbf6ea; border: 1px solid #ecd9a8; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 800; color: #6b4600">À confirmer : dépenses prévues arrivées</span>
+<sc-for list="{{cf.dueNow}}" as="u" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px solid #ecd9a8">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 14px; font-weight: 800; color: #a3184a; white-space: nowrap">{{u.amt}}</span></span>
+<span style="font-size: 12px; color: #4a4e63">{{u.sub}}</span>
+<span style="display: flex; gap: 8px"><button onClick="{{u.pay}}" style="flex: 1; min-height: 40px; border-radius: 10px; border: none; background: {{accent}}; color: #ffffff; font-size: 13px; font-weight: 800">Payée (confirmer le montant)</button><button onClick="{{u.skip}}" style="min-height: 40px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Pas cette fois</button></span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<section style="background: #ffffff; border: 2px solid #9cbcec; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-size: 16px; font-weight: 800">Saisie de la semaine</span>
+<span style="font-size: 12px; color: #4a4e63">{{cf.lastCheck}}</span>
+</div>
+<span style="font-size: 13px; color: #4a4e63; line-height: 1.4">Revenus, dépenses, espèces, dettes, à venir, puis tes soldes réels : 5 minutes, idéalement le dimanche.</span>
+<button onClick="{{cf.startCheck}}" style="{{btnPrimary}}">Commencer la saisie</button>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{cf.addOut}}" style="min-height: 52px; border-radius: 14px; border: 1.5px solid #e8b8cb; background: #fdf0f4; color: #a3184a; font-size: 14px; font-weight: 800">− Dépense</button>
+<button onClick="{{cf.addIn}}" style="min-height: 52px; border-radius: 14px; border: 1.5px solid #b9dcb4; background: #eef7ec; color: #1c6316; font-size: 14px; font-weight: 800">+ Revenu</button>
+<button onClick="{{cf.addMove}}" style="min-height: 52px; border-radius: 14px; border: 1.5px solid #d3d6e1; background: #ffffff; color: #2b2e3d; font-size: 14px; font-weight: 800">⇄ Virement</button>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Mes comptes</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cf.accounts}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.edit}}" style="text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 12px; border: 1px solid #e4e6ee; background: #f7f8fb; min-height: 92px">
+<span style="font-size: 13px; font-weight: 800; color: #1d1d2b">{{a.name}}</span>
+<span style="font-size: 15px; font-weight: 800; color: #0f2f6b">{{a.bal}}</span>
+<span style="font-size: 11px; color: #5f6377; line-height: 1.3">{{a.note}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Enveloppes</span><span style="font-size: 12px; color: #4a4e63">{{cf.envMonth}}</span></div>
+<sc-for list="{{cf.envTop}}" as="e" hint-placeholder-count="4">
+<button onClick="{{e.edit}}" style="text-align: left; display: flex; flex-direction: column; gap: 4px; border: none; background: none; padding: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 700; color: #1d1d2b">{{e.name}}</span><span style="font-weight: 800; color: #1d1d2b">{{e.spent}}</span></span>
+<span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{e.bar}}"></span></span>
+<span style="font-size: 11px; color: #5f6377">{{e.info}}</span>
+</button>
+</sc-for>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Cagnottes</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cf.pots}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.add}}" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: none; background: none">
+<span style="position: relative; width: 54px; height: 64px; border: 2.5px solid #1f5fbf; border-top-width: 6px; border-radius: 8px 8px 12px 12px; overflow: hidden; background: #eef4fc"><span style="{{p.fill}}"></span></span>
+<span style="font-size: 13px; font-weight: 800; color: #1d1d2b; text-align: center">{{p.name}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #0f2f6b">{{p.saved}}</span>
+</button>
+</sc-for>
+</div>
+<span style="font-size: 11px; color: #5f6377">Touche un bocal pour mettre de l’argent de côté.</span>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">À venir</span>
+<sc-for list="{{cf.upNext}}" as="u" hint-placeholder-count="3">
+<button onClick="{{u.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 4px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 12px; color: #4a4e63">{{u.sub}}</span></span>
+<span style="font-size: 14px; font-weight: 800; color: #a3184a; white-space: nowrap">{{u.amt}}</span>
+</button>
+</sc-for>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Derniers mouvements</span>
+<sc-if value="{{cf.noMv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #4a4e63">Rien encore : commence par la saisie de la semaine.</span></sc-if>
+<sc-for list="{{cf.mvRecent}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 4px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span></span>
+<span style="{{m.amtStyle}}">{{m.amt}}</span>
+</button>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{cf.isMv}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 6px"><sc-for list="{{cf.mvViewChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<sc-if value="{{cf.isMvRec}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 800; color: #1d1d2b">{{cf.recTotal}}</span>
+<sc-if value="{{cf.noRec}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Aucune dépense récurrente pour l’instant.</span></sc-if>
+<sc-for list="{{cf.recRows}}" as="u" hint-placeholder-count="3">
+<button onClick="{{u.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 12px; color: #4a4e63">{{u.freq}} · prochaine : {{u.sub}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 14px; font-weight: 800; color: #a3184a; white-space: nowrap">{{u.amt}}</span><span style="font-size: 11px; color: #5f6377; white-space: nowrap">{{u.monthly}}</span></span>
+</button>
+</sc-for>
+<button onClick="{{cf.addRec}}" style="{{btnSecondary}}">+ Nouvelle dépense récurrente</button>
+</section>
+</sc-if>
+<sc-if value="{{cf.isMvAll}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{cf.addOut}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #e8b8cb; background: #fdf0f4; color: #a3184a; font-size: 14px; font-weight: 800">− Dépense</button>
+<button onClick="{{cf.addIn}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #b9dcb4; background: #eef7ec; color: #1c6316; font-size: 14px; font-weight: 800">+ Revenu</button>
+<button onClick="{{cf.addMove}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #d3d6e1; background: #ffffff; color: #2b2e3d; font-size: 14px; font-weight: 800">⇄ Virement</button>
+</div>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<sc-if value="{{cf.noMv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #4a4e63">Aucun mouvement pour l’instant.</span></sc-if>
+<sc-for list="{{cf.mvRows}}" as="m" hint-placeholder-count="4">
+<button onClick="{{m.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span></span>
+<span style="{{m.amtStyle}}">{{m.amt}}</span>
+</button>
+</sc-for>
+</section>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{cf.isEnv}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">{{cf.envMonth}}. Touche une enveloppe pour la renommer ou lui donner un budget mensuel.</div>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{cf.envRows}}" as="e" hint-placeholder-count="5">
+<button onClick="{{e.edit}}" style="text-align: left; display: flex; flex-direction: column; gap: 4px; border: none; background: none; padding: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 700; color: #1d1d2b">{{e.name}}</span><span style="font-weight: 800; color: #1d1d2b">{{e.spent}}</span></span>
+<span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{e.bar}}"></span></span>
+<span style="font-size: 11px; color: #5f6377">{{e.info}}</span>
+</button>
+</sc-for>
+</section>
+<button onClick="{{cf.addEnv}}" style="{{btnSecondary}}">+ Nouvelle enveloppe</button>
+</sc-if>
+
+<sc-if value="{{cf.isPots}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">L’argent mis de côté reste sur tes comptes, mais il est retiré de tes liquidités disponibles.</div>
+<sc-for list="{{cf.pots}}" as="p" hint-placeholder-count="3">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px">
+<span style="position: relative; flex-shrink: 0; width: 48px; height: 58px; border: 2.5px solid #1f5fbf; border-top-width: 6px; border-radius: 8px 8px 12px 12px; overflow: hidden; background: #eef4fc"><span style="{{p.fill}}"></span></span>
+<span style="display: flex; flex-direction: column; gap: 3px; flex: 1"><span style="font-size: 15px; font-weight: 800">{{p.name}}</span><span style="font-size: 12px; color: #4a4e63">{{p.info}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<button onClick="{{p.add}}" style="min-height: 38px; padding: 6px 12px; border-radius: 10px; border: none; background: {{accent}}; color: #ffffff; font-size: 13px; font-weight: 800">± Montant</button>
+<button onClick="{{p.edit}}" style="min-height: 34px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; color: #3b3f52; font-size: 12px; font-weight: 700">Modifier</button>
+</span>
+</section>
+</sc-for>
+<button onClick="{{cf.addPot}}" style="{{btnSecondary}}">+ Nouvelle cagnotte</button>
+</sc-if>
+
+<sc-if value="{{cf.isDebts}}" hint-placeholder-val="{{ false }}">
+<section style="background: #fbf6ea; border: 1px solid #ecd9a8; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; font-weight: 800; color: #6b4600">Tricount de la coloc</span>
+<span style="font-size: 18px; font-weight: 800; color: #1d1d2b">{{cf.triLabel}}</span>
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{cf.triNote}}</span>
+<button onClick="{{cf.triOpen}}" style="{{btnSecondary}}">Noter un remboursement Tricount</button>
+</section>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 15px; font-weight: 800; color: #a3184a">Je dois</span><span style="font-size: 15px; font-weight: 800; color: #a3184a">{{cf.oweTotal}}</span></div>
+<sc-if value="{{cf.noOwe}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Rien à rembourser.</span></sc-if>
+<sc-for list="{{cf.debtsOwe}}" as="d" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<button onClick="{{d.edit}}" style="text-align: left; flex: 1; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{d.who}} · {{d.amt}}</span><span style="font-size: 12px; color: #4a4e63">{{d.sub}}</span></button>
+<sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}"><button onClick="{{d.settle}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 800; color: #1c6316">Remboursée</button></sc-if>
+</div>
+</sc-for>
+<button onClick="{{cf.addDebt}}" style="{{btnSecondary}}">+ Je dois de l’argent</button>
+</section>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 15px; font-weight: 800; color: #1c6316">On me doit</span><span style="font-size: 15px; font-weight: 800; color: #1c6316">{{cf.owedTotal}}</span></div>
+<sc-if value="{{cf.noOwed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Personne ne te doit rien.</span></sc-if>
+<sc-for list="{{cf.debtsOwed}}" as="d" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<button onClick="{{d.edit}}" style="text-align: left; flex: 1; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{d.who}} · {{d.amt}}</span><span style="font-size: 12px; color: #4a4e63">{{d.sub}}</span></button>
+<sc-if value="{{d.open}}" hint-placeholder-val="{{ true }}"><button onClick="{{d.settle}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 800; color: #1c6316">Remboursé</button></sc-if>
+</div>
+</sc-for>
+<button onClick="{{cf.addCredit}}" style="{{btnSecondary}}">+ On me doit de l’argent</button>
+</section>
+</sc-if>
+
+<sc-if value="{{cf.isUp}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Abonnements, factures, cadeaux, réparations… « Payée » note la dépense ; si elle se répète, elle passe à la prochaine échéance.</div>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{cf.upRows}}" as="u" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<button onClick="{{u.edit}}" style="text-align: left; flex: 1; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 12px; color: #4a4e63">{{u.sub}} · {{u.amt}} · {{u.accTxt}}</span></button>
+<button onClick="{{u.pay}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 800; color: #a3184a">Payée</button>
+</div>
+</sc-for>
+</section>
+<button onClick="{{cf.addUp}}" style="{{btnSecondary}}">+ Nouvelle dépense prévue</button>
+<sc-if value="{{cf.hasUpDone}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Déjà payées</div>
+<sc-for list="{{cf.upDone}}" as="u" hint-placeholder-count="2"><span style="font-size: 13px; color: #4a4e63; text-decoration: line-through">{{u.t}}</span></sc-for>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{cf.isReport}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 6px; overflow-x: auto">
+<sc-for list="{{cf.monthChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for>
+</div>
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 16px; font-weight: 800">{{cf.rTitle}}</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center">
+<span style="display: flex; flex-direction: column; gap: 2px; background: #eef7ec; border-radius: 12px; padding: 8px 4px"><span style="font-size: 11px; font-weight: 800; color: #1c6316; text-transform: uppercase">Entrées</span><span style="font-size: 15px; font-weight: 800; color: #1c6316">{{cf.rIn}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; background: #fdf0f4; border-radius: 12px; padding: 8px 4px"><span style="font-size: 11px; font-weight: 800; color: #a3184a; text-transform: uppercase">Sorties</span><span style="font-size: 15px; font-weight: 800; color: #a3184a">{{cf.rOut}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; background: #f3f4f8; border-radius: 12px; padding: 8px 4px"><span style="font-size: 11px; font-weight: 800; color: #3b3f52; text-transform: uppercase">Solde</span><span style="{{cf.rNetStyle}}">{{cf.rNet}}</span></span>
+</div>
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Où est parti l’argent</span>
+<sc-if value="{{cf.noREnv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63">Pas encore de dépense ce mois-là.</span></sc-if>
+<sc-for list="{{cf.rEnv}}" as="e" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 700">{{e.name}}</span><span style="font-weight: 800">{{e.v}}</span></span>
+<span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{e.bar}}"></span></span>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{cf.rHint}}</span>
+<sc-if value="{{cf.hasRSrc}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">D’où vient l’argent</span>
+<sc-for list="{{cf.rSrc}}" as="x" hint-placeholder-count="2"><span style="display: flex; justify-content: space-between; font-size: 13px"><span>{{x.name}}</span><span style="font-weight: 800; color: #1c6316">{{x.v}}</span></span></sc-for>
+</sc-if>
+</section>
+</sc-if>
+</sc-if>
+
+</main>
+
+<sc-if value="{{notCoffre}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Navigation principale" style="background: #ffffff; border-top: 1px solid #e4e6ee; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 16px">
+<button onClick="{{goToday}}" style="{{tabToday}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+<span>Aujourd’hui</span>
+</button>
+<button onClick="{{goAmas}}" style="{{tabAmas}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="5" cy="6" r="2"></circle><circle cx="19" cy="7" r="2"></circle><circle cx="17" cy="19" r="2"></circle><circle cx="6" cy="18" r="2"></circle></svg>
+<span>Amas</span>
+</button>
+<button onClick="{{goCapture}}" aria-label="Capture rapide" style="{{tabCapture}}">
+<span style="{{captureDot}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+</button>
+<button onClick="{{goCal}}" style="{{tabCal}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+<span>Calendrier</span>
+</button>
+<button onClick="{{goDash}}" style="{{tabDash}}">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
+<span>Board</span>
+</button>
+</nav>
+</sc-if>
+<sc-if value="{{inCoffre}}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Navigation du Coffre" style="background: #ffffff; border-top: 1px solid #e4e6ee; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 16px">
+<sc-for list="{{cfNav}}" as="n" hint-placeholder-count="5">
+<button onClick="{{n.pick}}" aria-label="{{n.l}}" style="{{n.style}}"><span style="{{n.iconStyle}}">{{n.icon}}</span><span>{{n.l}}</span></button>
+</sc-for>
+</nav>
+</sc-if>
+
+<!-- ============ COFFRE : SAISIE DE LA SEMAINE ============ -->
+<sc-if value="{{ckOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 13; display: flex; align-items: flex-end">
+<section class="sup-sheet" role="dialog" aria-label="Saisie de la semaine" style="width: 100%; max-height: 92%; overflow-y: auto; background: #ffffff; border-radius: 22px 22px 0 0; padding: 18px 16px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button onClick="{{ck.back}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">‹ Retour</button>
+<span style="font-size: 12px; font-weight: 700; color: #5f6377">{{ck.stepLabel}}</span>
+<button onClick="{{ck.close}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Fermer</button>
+</div>
+<div style="display: flex; gap: 5px; justify-content: center"><sc-for list="{{ck.dots}}" as="d" hint-placeholder-count="7"><span style="{{d.style}}"></span></sc-for></div>
+<span style="font-size: 20px; font-weight: 800">{{ck.title}}</span>
+<sc-if value="{{ck.hasDesc}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: #4a4e63; line-height: 1.45">{{ck.desc}}</span></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ck.acts}}" as="a" hint-placeholder-count="2"><button onClick="{{a.pick}}" style="{{btnSecondary}}">{{a.l}}</button></sc-for>
+</div>
+<sc-if value="{{ck.isReview}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 2px; border: 1px solid #e4e6ee; border-radius: 12px; padding: 4px 10px">
+<sc-for list="{{ck.reviewRows}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 7px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span></span>
+<span style="{{m.amtStyle}}">{{m.amt}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ck.isBal}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ck.balRows}}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="{{b.id}}" style="font-size: 14px; font-weight: 800">{{b.name}}</label>
+<span style="font-size: 12px; color: #4a4e63">{{b.hint}}</span>
+<input id="{{b.id}}" inputmode="decimal" value="{{b.value}}" onChange="{{b.onChange}}" placeholder="Solde réel en € (laisse vide si tu ne sais pas)" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ck.isDone}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 15px; font-weight: 800; color: #0f2f6b; background: #eef4fc; border-radius: 12px; padding: 10px 12px">{{ck.summary}}</span>
+</sc-if>
+<sc-if value="{{ck.hasItems}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px; background: #f7f8fb; border-radius: 12px; padding: 10px 12px">
+<span style="font-size: 12px; font-weight: 800; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Noté pendant cette saisie</span>
+<sc-for list="{{ck.items}}" as="x" hint-placeholder-count="2"><span style="font-size: 13px; color: #2b2e3d; line-height: 1.4">• {{x.t}}</span></sc-for>
+</div>
+</sc-if>
+<button onClick="{{ck.next}}" style="{{btnPrimary}}">{{ck.nextLabel}}</button>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ COFFRE : FORMULAIRE ============ -->
+<sc-if value="{{cfFormOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.5); z-index: 14; display: flex; align-items: flex-end">
+<section class="sup-sheet" role="dialog" aria-label="{{ff.title}}" style="width: 100%; max-height: 92%; overflow-y: auto; background: #ffffff; border-radius: 22px 22px 0 0; padding: 18px 16px 26px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 18px; font-weight: 800">{{ff.title}}</span>
+<button onClick="{{ff.cancel}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Annuler</button>
+</div>
+<sc-if value="{{ff.hasKind}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px"><sc-for list="{{ff.kindChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.showTriDir}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.triChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.showShared}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.sharedChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.showSens}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px"><sc-for list="{{ff.sensChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.showWho}}" hint-placeholder-val="{{ false }}">
+<label for="cf-who" style="{{secTitle}}">{{ff.whoLabel}}</label>
+<input id="cf-who" value="{{ff.who}}" onChange="{{ff.onWho}}" placeholder="Prénom" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showLabel}}" hint-placeholder-val="{{ true }}">
+<label for="cf-label" style="{{secTitle}}">{{ff.labelLabel}}</label>
+<input id="cf-label" value="{{ff.label}}" onChange="{{ff.onLabel}}" placeholder="{{ff.labelPh}}" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showDir}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px"><sc-for list="{{ff.dirChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.showAmount}}" hint-placeholder-val="{{ true }}">
+<label for="cf-amount" style="{{secTitle}}">{{ff.amountLabel}}</label>
+<input id="cf-amount" inputmode="decimal" value="{{ff.amount}}" onChange="{{ff.onAmount}}" placeholder="0,00 €" style="min-height: 52px; font-size: 22px; font-weight: 800; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showShare}}" hint-placeholder-val="{{ false }}">
+<label for="cf-share" style="{{secTitle}}">Ma part</label>
+<input id="cf-share" inputmode="decimal" value="{{ff.share}}" onChange="{{ff.onShare}}" placeholder="Moitié par défaut" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{ff.shareHint}}</span>
+</sc-if>
+<sc-if value="{{ff.showTarget}}" hint-placeholder-val="{{ false }}">
+<label for="cf-target" style="{{secTitle}}">Objectif (optionnel)</label>
+<input id="cf-target" inputmode="decimal" value="{{ff.target}}" onChange="{{ff.onTarget}}" placeholder="Ex. : 600" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showSrc}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">Origine</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.srcChips}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showEnv}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">Enveloppe</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.envChips}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showAcc}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">{{ff.accLabel}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.accChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showTo}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">Vers</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.toChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showRecur}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">Fréquence</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.recurChips}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showIsRec}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.isRecChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showRecOpts}}" hint-placeholder-val="{{ false }}">
+<span style="{{secTitle}}">Elle revient</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.recOptChips}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showRecDay}}" hint-placeholder-val="{{ false }}">
+<label for="cf-day" style="{{secTitle}}">Quel jour du mois ?</label>
+<input id="cf-day" inputmode="numeric" value="{{ff.day}}" onChange="{{ff.onDay}}" placeholder="{{ff.dayPh}}" style="min-height: 46px; width: 120px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showVariable}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.variableChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ff.showDate}}" hint-placeholder-val="{{ false }}">
+<label for="cf-date" style="{{secTitle}}">{{ff.dateLabel}}</label>
+<input id="cf-date" type="date" value="{{ff.date}}" onChange="{{ff.onDate}}" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</sc-if>
+<sc-if value="{{ff.showLiquid}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ff.liquidChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
+<sc-if value="{{ff.hasHint}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{ff.hint}}</span></sc-if>
+<button onClick="{{ff.save}}" style="{{btnPrimary}}">Enregistrer</button>
+<sc-if value="{{ff.hasAlt}}" hint-placeholder-val="{{ false }}"><button onClick="{{ff.alt}}" style="{{btnSecondary}}">{{ff.altLabel}}</button></sc-if>
+<sc-if value="{{ff.hasDelete}}" hint-placeholder-val="{{ false }}"><button onClick="{{ff.del}}" style="min-height: 44px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 14px; font-weight: 700">Supprimer</button></sc-if>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ ÉVÉNEMENT ============ -->
+<sc-if value="{{evFormOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.5); z-index: 14; display: flex; align-items: flex-end">
+<section class="sup-sheet" role="dialog" aria-label="{{ef.title}}" style="width: 100%; max-height: 92%; overflow-y: auto; background: #ffffff; border-radius: 22px 22px 0 0; padding: 18px 16px 26px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 18px; font-weight: 800">{{ef.title}}</span><button onClick="{{ef.cancel}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Annuler</button></div>
+<label for="ev-t" style="{{secTitle}}">Quoi ?</label>
+<input id="ev-t" value="{{ef.t}}" onChange="{{ef.onT}}" placeholder="Ex. : anniversaire de Pierre" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<label for="ev-d" style="{{secTitle}}">Quand ?</label>
+<input id="ev-d" type="date" value="{{ef.date}}" onChange="{{ef.onDate}}" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #3b3f52">Début (vide = journée)<input type="time" value="{{ef.s}}" onChange="{{ef.onS}}" style="min-height: 44px; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #3b3f52">Fin (optionnelle)<input type="time" value="{{ef.e}}" onChange="{{ef.onE}}" style="min-height: 44px; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b"></label>
+</div>
+<label for="ev-p" style="{{secTitle}}">Où ? (optionnel)</label>
+<input id="ev-p" value="{{ef.place}}" onChange="{{ef.onPlace}}" placeholder="Lieu ou adresse" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ef.shareChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ef.repeatChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ef.bigChips}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<button onClick="{{ef.save}}" style="{{btnPrimary}}">Enregistrer</button>
+<sc-if value="{{ef.hasDelete}}" hint-placeholder-val="{{ false }}"><button onClick="{{ef.del}}" style="min-height: 44px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 14px; font-weight: 700">Supprimer</button></sc-if>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ BOÎTE AUX LETTRES ============ -->
+<sc-if value="{{mailOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 11; padding: 70px 14px 40px">
+<section class="sup-sheet" role="dialog" aria-label="Boîte aux lettres" style="background: #ffffff; border: 2px solid #8fc489; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 100%; overflow-y: auto; box-shadow: 0 10px 30px rgba(20,20,40,0.25)">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 16px; font-weight: 800; color: #124a0e">Boîte aux lettres</span>
+<button onClick="{{toggleMail}}" style="min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">Fermer</button>
+</div>
+<div style="font-size: 13px; color: #5f6377; margin-top: -6px">Quelques questions rapides pour garder Superama à jour et mieux te connaître.</div>
+<sc-if value="{{mailEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 14px; color: #1c6316; font-weight: 700">Tout est à jour. Rien à signaler.</div>
+</sc-if>
+<sc-for list="{{mailQs}}" as="q" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #f3f8f2">
+<span style="font-size: 14px; font-weight: 600; line-height: 1.4">{{q.q}}</span>
+<sc-if value="{{q.hasInput}}" hint-placeholder-val="{{ false }}">
+<textarea value="{{q.inputVal}}" onChange="{{q.onInput}}" rows="2" aria-label="{{q.q}}" placeholder="Une ou deux phrases suffisent…" style="font-size: 16px; padding: 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b; resize: vertical"></textarea>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{q.opts}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="{{o.style}}">{{o.l}}</button>
+</sc-for>
+</div>
+<sc-if value="{{q.hasSub}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; font-weight: 700; color: #4a4e63">Combien de temps en plus ou en moins ?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{q.sub}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" style="{{o.style}}">{{o.l}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ MENU SUPERAMA ============ -->
+<sc-if value="{{logoMenu}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.35); z-index: 12; display: flex; justify-content: flex-end; align-items: flex-start; padding: 64px 14px 0">
+<div role="menu" aria-label="Menu Superama" style="width: 260px; background: #ffffff; border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 10px 30px rgba(20,20,40,0.25)">
+<button onClick="{{openCoffre}}" style="{{menuItem}}">{{coffreMenuLabel}}</button>
+<button onClick="{{openArchives}}" style="{{menuItem}}">Archives ({{archCount}})</button>
+<button onClick="{{openExport}}" style="{{menuItem}}">Copier mes ajouts pour Claude</button>
+<button onClick="{{openBackup}}" style="{{menuItem}}">Sauvegarde & transfert</button>
+<button onClick="{{resetAll}}" style="{{menuItemDanger}}">Réinitialiser la maquette</button>
+<button onClick="{{toggleLogoMenu}}" style="{{menuItem}}">Fermer</button>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ EXPORT ============ -->
+<sc-if value="{{exportOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 12; padding: 40px 14px">
+<div class="sup-sheet" role="dialog" aria-label="Mes ajouts" style="background: #ffffff; border-radius: 20px; height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 17px; font-weight: 800">Mes ajouts et modifications</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Copie ce texte et colle-le dans la conversation : je l’intégrerai dans la prochaine version.</div>
+<textarea readonly="true" aria-label="Résumé de mes ajouts" value="{{exportText}}" style="flex: 1; font-size: 13px; padding: 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: none"></textarea>
+<div style="display: flex; gap: 8px">
+<button onClick="{{copyExport}}" style="{{btnPrimary}}">{{copyLabel}}</button>
+<button onClick="{{closeExport}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{backupOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 12; padding: 30px 14px">
+<div class="sup-sheet" role="dialog" aria-label="Sauvegarde et transfert" style="background: #ffffff; border-radius: 20px; height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto">
+<div style="font-size: 17px; font-weight: 800">Sauvegarde & transfert</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Tes données sont enregistrées dans ce navigateur, sur cet appareil. Pour les mettre à l’abri ou les passer sur un autre appareil : copie ce code (garde-le dans tes Notes par exemple), puis colle-le dans « Restaurer » sur l’autre appareil. Ce code contient tout (projets, tâches, Coffre) : c’est aussi lui qui servira à passer à la V1.</div>
+<textarea readonly="true" aria-label="Code de sauvegarde" value="{{backupCode}}" style="min-height: 110px; font-size: 11px; padding: 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: none; font-family: monospace"></textarea>
+<button onClick="{{copyBackup}}" style="{{btnPrimary}}">{{backupCopyLabel}}</button>
+<div style="{{secDivider}}"></div>
+<label for="bk-in" style="{{secTitle}}">Restaurer une sauvegarde</label>
+<textarea id="bk-in" value="{{restoreText}}" onChange="{{onRestoreText}}" placeholder="Colle ici un code SUPERAMA…" style="min-height: 90px; font-size: 11px; padding: 8px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: none; font-family: monospace"></textarea>
+<sc-if value="{{restoreConfirm}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; color: #a3184a">Attention : tout ce qui est sur cet appareil sera remplacé par la sauvegarde ({{restoreInfo}}). Touche encore une fois pour confirmer.</span></sc-if>
+<button onClick="{{doRestore}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #e8b8cb; background: #ffffff; color: #a3184a; font-size: 15px; font-weight: 800">{{restoreLabel}}</button>
+<button onClick="{{closeBackup}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{notePointOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 12; padding: 30px 14px">
+<div class="sup-sheet" role="dialog" aria-label="Faire le point avec Claude" style="background: #ffffff; border-radius: 20px; height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 17px; font-weight: 800">Faire le point avec Claude</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Copie ce texte et colle-le dans une conversation avec Claude (dans ce projet Superama) : il reprendra tes notes, te posera des questions et proposera des tâches.</div>
+<textarea id="note-point" readonly="true" value="{{notePointText}}" aria-label="Texte pour Claude" style="flex: 1; font-size: 12px; padding: 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: none"></textarea>
+<button onClick="{{copyNotePoint}}" style="{{btnPrimary}}">{{notePointCopyLabel}}</button>
+<button onClick="{{closeNotePoint}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ MENU PROJET ============ -->
+<sc-if value="{{pmenuOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); display: flex; flex-direction: column; justify-content: flex-end; z-index: 10">
+<div class="sup-sheet" role="dialog" aria-label="Options du projet" style="background: #ffffff; border-radius: 20px 20px 0 0; padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 18px; font-weight: 800">Options du projet</span>
+<button onClick="{{togglePMenu}}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; border: none; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Terminé</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pm-name" style="{{secTitle}}">Renommer le projet</label>
+<input id="pm-name" value="{{pmName}}" onChange="{{onPmName}}" style="min-height: 46px; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+<div style="{{secDivider}}"></div>
+<button onClick="{{openCtxEdit}}" style="{{menuItem}}">Modifier la fiche contexte, les personnes et les liens</button>
+<div style="{{secDivider}}"></div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{archiveProj}}" style="{{btnSecondary}}">{{archiveProjLabel}}</button>
+<button onClick="{{askDeleteProj}}" style="min-height: 46px; padding: 12px 16px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 15px; font-weight: 700">Supprimer</button>
+</div>
+<sc-if value="{{confirmDeleteProj}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; flex-direction: column; gap: 8px; background: #fdf0f4; border-radius: 12px; padding: 12px">
+<span style="font-size: 14px; font-weight: 700; color: #a3184a">Supprimer définitivement « {{pmName}} » et tout son contenu ?</span>
+<div style="display: flex; gap: 8px">
+<button onClick="{{doDeleteProj}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: none; background: #a3184a; color: #ffffff; font-size: 14px; font-weight: 800">Oui, supprimer</button>
+<button onClick="{{cancelDeleteProj}}" style="{{btnSecondary}}">Annuler</button>
+</div>
+</div>
+</sc-if>
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pm-new" style="{{secTitle}}">Nouveau projet dans {{curAmasUpper}}</label>
+<div style="display: flex; gap: 8px">
+<input id="pm-new" value="{{newProjName}}" onChange="{{onNewProj}}" placeholder="Nom du projet" style="flex: 1; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{createProjHere}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Créer</button>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ FICHE CONTEXTE ============ -->
+<sc-if value="{{ctxOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 11; padding: 36px 14px 36px">
+<div class="sup-sheet" role="dialog" aria-label="Fiche contexte" style="background: #ffffff; border-radius: 20px; height: 100%; overflow-y: auto; padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(20,20,40,0.25)">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 17px; font-weight: 800">{{ctxTitle}}</span>
+<button onClick="{{closeCtx}}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; border: none; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Fermer</button>
+</div>
+
+<sc-if value="{{ctxReading}}" hint-placeholder-val="{{ true }}">
+<div style="{{secTitle}}">Contexte</div>
+<div style="font-size: 15px; line-height: 1.6; color: #2b2e3d; white-space: pre-line">{{proj.ctx}}</div>
+<div style="{{secDivider}}"></div>
+<div style="{{secTitle}}">Personnes</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{proj.peopleList}}" as="person" hint-placeholder-count="2">
+<span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #f0f1f6; color: #2b2e3d">{{person.n}}</span>
+</sc-for>
+<sc-if value="{{proj.noPeople}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Personne pour l’instant.</span></sc-if>
+</div>
+<div style="{{secDivider}}"></div>
+<div style="{{secTitle}}">Fichiers &amp; liens</div>
+<sc-for list="{{proj.linkList}}" as="link" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2b2e3d">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6377" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+<sc-if value="{{link.isUrl}}" hint-placeholder-val="{{ false }}"><a href="{{link.url}}" target="_blank" rel="noopener" style="color: #1c6316; font-weight: 700; text-decoration: underline; word-break: break-all">{{link.n}}</a></sc-if>
+<sc-if value="{{link.notUrl}}" hint-placeholder-val="{{ true }}"><span>{{link.n}}</span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{proj.noLinks}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Aucun lien pour l’instant.</span></sc-if>
+<span style="font-size: 12px; color: #5f6377; line-height: 1.4">Les liens qui commencent par https:// s’ouvrent d’un toucher. Pour un fichier (docx, pdf…), mets-le sur ton Google Drive et colle ici son lien de partage.</span>
+<button onClick="{{startCtxEdit}}" style="{{ctxEditBtn}}">Modifier ces informations</button>
+</sc-if>
+
+<sc-if value="{{ctxEditing}}" hint-placeholder-val="{{ false }}">
+<label for="ctx-text" style="{{secTitle}}">Contexte</label>
+<textarea id="ctx-text" value="{{proj.ctx}}" onChange="{{onCtxText}}" rows="8" style="font-size: 16px; line-height: 1.5; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: vertical"></textarea>
+<div style="font-size: 12px; color: #5f6377">Écris autant que tu veux : la page du projet n’en affiche qu’un aperçu.</div>
+<div style="{{secDivider}}"></div>
+<div style="{{secTitle}}">Personnes</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{proj.peopleList}}" as="person" hint-placeholder-count="2">
+<button onClick="{{person.remove}}" aria-label="{{person.removeLabel}}" style="min-height: 36px; font-size: 13px; font-weight: 600; padding: 6px 10px 6px 12px; border-radius: 999px; background: #f0f1f6; color: #2b2e3d; border: none">{{person.n}} ×</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<input value="{{newPerson}}" onChange="{{onNewPerson}}" aria-label="Ajouter une personne" placeholder="Ajouter une personne" style="flex: 1; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{addPerson}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Ajouter</button>
+</div>
+<div style="{{secDivider}}"></div>
+<div style="{{secTitle}}">Fichiers &amp; liens</div>
+<sc-for list="{{proj.linkList}}" as="link" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #2b2e3d">
+<span style="flex: 1">{{link.n}}</span>
+<button onClick="{{link.remove}}" aria-label="{{link.removeLabel}}" style="min-height: 36px; padding: 4px 10px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #a3184a">Retirer</button>
+</div>
+</sc-for>
+<div style="display: flex; gap: 8px">
+<input value="{{newLink}}" onChange="{{onNewLink}}" aria-label="Ajouter un fichier ou un lien" placeholder="Nom ou adresse du lien" style="flex: 1; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{addLink}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Ajouter</button>
+</div>
+<button onClick="{{stopCtxEdit}}" style="{{btnPrimary}}">Terminer la modification</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ REVUE DU DIMANCHE ============ -->
+<sc-if value="{{reviewOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); display: flex; flex-direction: column; justify-content: flex-end; z-index: 10">
+<div class="sup-sheet" role="dialog" aria-label="Revue du dimanche" style="background: #ffffff; border-radius: 20px 20px 0 0; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 18px; font-weight: 800">Revue du dimanche</span>
+<button onClick="{{closeReview}}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; border: none; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Fermer</button>
+</div>
+<div style="font-size: 13px; color: #4a4e63">5 étapes, environ 10 minutes. Coche chaque étape quand elle est faite.</div>
+<sc-for list="{{reviewSteps}}" as="rs" hint-placeholder-count="5">
+<div style="{{rs.boxStyle}}">
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<span style="{{rs.numStyle}}">{{rs.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 14px; font-weight: 800">{{rs.t}}</span>
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{rs.sub}}</span>
+</span>
+</div>
+<div style="display: flex; gap: 6px; justify-content: flex-end">
+<button onClick="{{rs.go}}" style="min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #d3d6e1; background: #ffffff; font-size: 13px; font-weight: 700; color: #2b2e3d">{{rs.goLabel}}</button>
+<button onClick="{{rs.check}}" style="{{rs.checkStyle}}">{{rs.checkLabel}}</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ ASSISTANT NOUVELLE TÂCHE ============ -->
+<sc-if value="{{wizOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); display: flex; flex-direction: column; justify-content: flex-end; z-index: 10">
+<div class="sup-sheet" role="dialog" aria-label="Nouvelle tâche" style="background: #ffffff; border-radius: 20px 20px 0 0; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 12px; font-weight: 800; color: #1c6316; text-transform: uppercase; letter-spacing: 0.6px">Nouvelle tâche · {{wz.stepLabel}}</span>
+<div style="display: flex; gap: 4px">
+<sc-for list="{{wz.dots}}" as="d" hint-placeholder-count="4"><span style="{{d.style}}"></span></sc-for>
+</div>
+</div>
+<div style="font-size: 15px; font-weight: 700; color: #4a4e63">« {{wz.title}} »</div>
+<div style="font-size: 19px; font-weight: 800; line-height: 1.3">{{wz.question}}</div>
+
+<sc-if value="{{wz.isEst}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{wz.estChips}}" as="c" hint-placeholder-count="9">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377">NE = non estimable.</div>
+</sc-if>
+
+<sc-if value="{{wz.isDue}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{wz.dueChips}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<label for="wz-date" style="font-size: 12px; font-weight: 700; color: #4a4e63">Ou une date précise</label>
+<input id="wz-date" type="date" value="{{wz.due}}" onChange="{{wz.onDue}}" style="min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{wz.modeChips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377">{{wz.modeHint}}</div>
+</sc-if>
+
+<sc-if value="{{wz.isSplit}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{wz.splitChips}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377">Si oui, tu noteras au fur et à mesure le temps passé (3 h un jour, 30 min un autre…) et la proposition de semaine planifiera seulement ce qu’il reste.</div>
+</sc-if>
+
+<sc-if value="{{wz.isWhere}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{wz.whereChips}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5f6377">Ça te permettra de filtrer Aujourd’hui selon l’endroit où tu es (ex. : téléphone dans les transports).</div>
+</sc-if>
+
+<sc-if value="{{wz.isPre}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px">
+<button onClick="{{wz.preNo}}" style="{{wz.preNoStyle}}">Non</button>
+<button onClick="{{wz.preYes}}" style="{{wz.preYesStyle}}">Oui</button>
+</div>
+<sc-if value="{{wz.preOpen}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{wz.hasChoices}}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 12px; font-weight: 700; color: #4a4e63">Laquelle ? (dans le même projet)</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{wz.choices}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+<label for="wz-pre" style="font-size: 12px; color: #4a4e63">Ou une nouvelle tâche à faire avant</label>
+<input id="wz-pre" value="{{wz.pre}}" onChange="{{wz.onPre}}" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+<button onClick="{{wz.addPre}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: #5a3db3; color: #ffffff; font-size: 14px; font-weight: 700">Ajouter</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{wz.isShare}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px">
+<button onClick="{{wz.shareNo}}" style="{{btnSecondary}}">Non, juste pour moi</button>
+<button onClick="{{wz.shareYes}}" style="{{btnPrimary}}">Oui, la partager</button>
+</div>
+</sc-if>
+
+<div style="display: flex; gap: 8px; border-top: 1px solid #e4e6ee; padding-top: 12px">
+<button onClick="{{wz.back}}" style="{{btnSecondary}}">Retour</button>
+<button onClick="{{wz.skip}}" style="{{btnSecondary}}">{{wz.skipLabel}}</button>
+</div>
+<button onClick="{{wz.later}}" style="min-height: 40px; border: none; background: none; color: #8a4b00; font-size: 14px; font-weight: 800; text-decoration: underline">À remplir plus tard</button>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ FICHE TÂCHE ============ -->
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); display: flex; flex-direction: column; justify-content: flex-end; z-index: 10">
+<div class="sup-sheet" role="dialog" aria-label="Modifier la tâche" style="background: #ffffff; border-radius: 20px 20px 0 0; max-height: 90%; overflow-y: auto; padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 18px; font-weight: 800">Modifier la tâche</span>
+<button onClick="{{closeSheet}}" style="min-height: 40px; padding: 8px 14px; border-radius: 999px; border: none; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Terminé</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="sh-title" style="{{secTitle}}">Titre</label>
+<input id="sh-title" value="{{sh.t}}" onChange="{{sh.onTitle}}" style="min-height: 46px; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="sh-note" style="{{secTitle}}">Contexte &amp; notes</label>
+<textarea id="sh-note" value="{{sh.note}}" onChange="{{sh.onNote}}" rows="3" placeholder="Ce qu’il faut savoir pour faire cette tâche…" style="font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: vertical"></textarea>
+</div>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">Durée estimée</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.estChips}}" as="c" hint-placeholder-count="9">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: #5f6377">NE = non estimable.</span>
+</div>
+
+<sc-if value="{{sh.canSplit}}" hint-placeholder-val="{{ false }}">
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">En plusieurs fois ?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.splitChips}}" as="c" hint-placeholder-count="2">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+<sc-if value="{{sh.hasSess}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; background: #f3f6fd; border-radius: 12px; padding: 10px 12px">
+<span style="font-size: 14px; font-weight: 800; color: #1f4f99">{{sh.sessLabel}}</span>
+<span style="display: block; width: 100%; height: 8px; background: #dfe6f5; border-radius: 999px; overflow: hidden"><span style="{{sh.spentBar}}"></span></span>
+<span style="font-size: 12px; font-weight: 700; color: #3b3f52">J’y ai passé aujourd’hui :</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.logChips}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" style="min-height: 38px; padding: 6px 12px; border-radius: 999px; border: none; background: #1f4f99; color: #ffffff; font-size: 13px; font-weight: 800">{{c.l}}</button>
+</sc-for>
+</div>
+<sc-if value="{{sh.hasLog}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; color: #4a4e63; line-height: 1.4">{{sh.logText}}</span>
+<button onClick="{{sh.undoLog}}" style="align-self: flex-start; min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Annuler le dernier ajout</button>
+</sc-if>
+<sc-if value="{{sh.reached}}" hint-placeholder-val="{{ false }}"><button onClick="{{sh.finish}}" style="min-height: 40px; border-radius: 10px; border: none; background: #1c6316; color: #ffffff; font-size: 14px; font-weight: 800">Temps estimé atteint : marquer comme terminée</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">Où / avec quoi</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.whereChips}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="sh-due" style="{{secTitle}}">Échéance</label>
+<div style="display: flex; gap: 8px">
+<input id="sh-due" type="date" value="{{sh.due}}" onChange="{{sh.onDue}}" style="flex: 1; min-height: 46px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{sh.clearDue}}" style="{{btnSecondary}}">Sans date</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{sh.modeChips}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">Bloquée par… (à faire avant)</span>
+<sc-if value="{{sh.hasDepChoices}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.depChoices}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+<label for="sh-pre" style="font-size: 12px; color: #4a4e63">Nouvelle tâche à faire avant</label>
+<input id="sh-pre" value="{{sh.pre}}" onChange="{{sh.onPre}}" placeholder="Ex. : récupérer les rushs" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+</div>
+<button onClick="{{sh.addPre}}" style="min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px; background: #5a3db3; color: #ffffff; font-size: 14px; font-weight: 700">Ajouter</button>
+</div>
+</div>
+
+<div style="{{secDivider}}"></div>
+<button onClick="{{sh.toggleShare}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e1e3ec; background: #fafbfd; text-align: left">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 14px; font-weight: 700; color: #1d1d2b">Visible dans le calendrier partagé</span>
+<span style="font-size: 12px; color: #5f6377">{{sh.shareSub}}</span>
+</span>
+<span style="{{sh.switchStyle}}"><span style="{{sh.knobStyle}}"></span></span>
+</button>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">Déplacer vers</span>
+<span style="font-size: 12px; color: #4a4e63">Actuellement : {{sh.where}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.moveAmas}}" as="c" hint-placeholder-count="6">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button>
+</sc-for>
+</div>
+<sc-if value="{{sh.hasMoveProj}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sh.moveProj}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button>
+</sc-for>
+</div>
+<label for="sh-newproj" style="font-size: 12px; font-weight: 700; color: #3b3f52">Ou un nouveau projet dans {{sh.moveAmasName}}</label>
+<div style="display: flex; gap: 8px">
+<input id="sh-newproj" value="{{sh.newProj}}" onChange="{{sh.onNewProj}}" placeholder="Nom du nouveau projet" style="flex: 1; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{sh.createMove}}" style="min-height: 44px; padding: 8px 12px; border: none; border-radius: 10px; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 700">Créer et déplacer</button>
+</div>
+</sc-if>
+</div>
+
+<div style="{{secDivider}}"></div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{sh.archive}}" style="{{btnSecondary}}">Archiver</button>
+<button onClick="{{sh.askDelete}}" style="min-height: 46px; padding: 12px 16px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 15px; font-weight: 700">Supprimer</button>
+</div>
+<sc-if value="{{sh.confirmDelete}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; flex-direction: column; gap: 8px; background: #fdf0f4; border-radius: 12px; padding: 12px">
+<span style="font-size: 14px; font-weight: 700; color: #a3184a">Supprimer définitivement cette tâche ? (L’archiver permet de la retrouver plus tard.)</span>
+<div style="display: flex; gap: 8px">
+<button onClick="{{sh.doDelete}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: none; background: #a3184a; color: #ffffff; font-size: 14px; font-weight: 800">Oui, supprimer</button>
+<button onClick="{{sh.cancelDelete}}" style="{{btnSecondary}}">Annuler</button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+</template>
+<div id="app"></div>
+<script src="preact.min.js"></script>
+<script src="runtime.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+</body>
+</html>
