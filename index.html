@@ -100,6 +100,16 @@ input,textarea{font-size:16px}
 <sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
 
 
+<div style="display: flex; justify-content: flex-end; margin-bottom: -4px">
+<button onClick="{{tvToggle}}" style="min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #3b3f52; font-size: 13px; font-weight: 700">{{tvToggleLabel}}</button>
+</div>
+<sc-if value="{{tvOpen}}" hint-placeholder-val="{{ false }}">
+<section class="sup-fade" style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #4a4e63">Touche un bloc pour l’afficher ou le masquer.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{tvChips}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+</section>
+</sc-if>
+<sc-if value="{{tv.prio}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 2px solid #e8b8cb; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: baseline">
 <span style="font-size: 16px; font-weight: 800">Mes priorités du jour</span>
@@ -123,7 +133,9 @@ input,textarea{font-size:16px}
 <div style="font-size: 12px; color: #5f6377">Ou glisse n’importe quelle tâche vers la gauche → « Priorité ».</div>
 </sc-if>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.where}}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px">
 <span style="font-size: 13px; font-weight: 700; color: #3b3f52; flex: none">Je suis :</span>
@@ -133,7 +145,57 @@ input,textarea{font-size:16px}
 </div>
 <div style="font-size: 12px; color: #5f6377; line-height: 1.4">{{whereHint}}</div>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.agenda}}" hint-placeholder-val="{{ true }}">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 16px; font-weight: 800">Agenda</span>
+<div style="display: flex; align-items: center; gap: 4px">
+<button onClick="{{ag.prev}}" aria-label="Période précédente" style="width: 34px; height: 34px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 16px; font-weight: 800; color: #3b3f52">‹</button>
+<button onClick="{{ag.today}}" style="min-height: 34px; padding: 2px 10px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Aujourd’hui</button>
+<button onClick="{{ag.next}}" aria-label="Période suivante" style="width: 34px; height: 34px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 16px; font-weight: 800; color: #3b3f52">›</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #e9ebf2; padding: 3px; border-radius: 10px">
+<sc-for list="{{ag.modes}}" as="m" hint-placeholder-count="3"><button onClick="{{m.pick}}" style="{{m.style}}">{{m.l}}</button></sc-for>
+</div>
+<div style="display: flex; padding-left: 40px">
+<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
+<div style="{{d.headStyle}}"><span style="{{d.dowStyle}}">{{d.dow}}</span><span style="{{d.numStyle}}">{{d.num}}</span></div>
+</sc-for>
+</div>
+<sc-if value="{{ag.hasAllDay}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; padding-left: 40px; border-bottom: 1px solid #eef0f5; padding-bottom: 6px">
+<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
+<div style="{{d.colStyle}}; display: flex; flex-direction: column; gap: 3px; padding: 0 2px">
+<sc-for list="{{d.allDay}}" as="x" hint-placeholder-count="1"><button onClick="{{x.open}}" style="{{x.style}}">{{x.t}}</button></sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<div style="{{ag.scrollStyle}}">
+<div style="{{ag.gridStyle}}">
+<sc-for list="{{ag.hours}}" as="hr" hint-placeholder-count="8">
+<div style="{{hr.lineStyle}}"></div>
+<span style="{{hr.labelStyle}}">{{hr.l}}</span>
+</sc-for>
+<div style="position: absolute; left: 40px; right: 0; top: 0; bottom: 0; display: flex">
+<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
+<div style="{{d.colStyle}}; position: relative; height: 100%; border-left: 1px solid #eef0f5">
+<sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="2">
+<button onClick="{{b.open}}" style="{{b.style}}"><span style="{{b.timeStyle}}">{{b.time}}</span><span>{{b.t}}</span></button>
+</sc-for>
+<sc-if value="{{d.isToday}}" hint-placeholder-val="{{ false }}"><div style="{{ag.nowStyle}}"></div></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<span style="font-size: 11px; color: #5f6377">Gris : travail · orange : événements · vert pointillé : tâches de ton planning, placées dans tes créneaux libres (ordre indicatif).</span>
+</section>
+</sc-if>
+<sc-if value="{{tv.prevu}}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{hasPrevu}}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-size: 17px; font-weight: 800">Prévu aujourd’hui <span style="font-weight: 600; color: #5f6377">({{prevuCount}})</span></h2>
@@ -165,7 +227,9 @@ input,textarea{font-size:16px}
 </sc-for>
 </section>
 </sc-if>
+</sc-if>
 
+<sc-if value="{{tv.habits}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: center">
 <span style="font-size: 16px; font-weight: 800">Mes habitudes</span>
@@ -206,7 +270,9 @@ input,textarea{font-size:16px}
 </div>
 </sc-if>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.planning}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 4px">
 <div style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">{{planWeekLabel}}</div>
@@ -345,7 +411,9 @@ input,textarea{font-size:16px}
 <span style="font-size: 13px; font-weight: 800; color: #1c6316">Revoir ›</span>
 </button>
 </sc-if>
+</sc-if>
 
+<sc-if value="{{tv.recap}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: baseline">
 <span style="font-size: 12px; font-weight: 700; color: #5f6377; text-transform: uppercase; letter-spacing: 0.6px">Récap</span>
@@ -379,7 +447,9 @@ input,textarea{font-size:16px}
 </sc-for>
 </sc-if>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.echeances}}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-size: 17px; font-weight: 800">Échéances des 7 prochains jours</h2>
 <div style="font-size: 12px; color: #5f6377; margin-top: -4px">Glisse une tâche vers la gauche (ou touche « ⋯ ») pour la modifier.</div>
@@ -416,7 +486,9 @@ input,textarea{font-size:16px}
 </div>
 </sc-for>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.relances}}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 10px">
 <h2 style="margin: 0; font-size: 17px; font-weight: 800">Relances &amp; attentes <span style="font-size: 13px; font-weight: 700; color: #5f6377">· {{relancesCount}}</span></h2>
 <div style="font-size: 13px; color: #5f6377; margin-top: -4px">Ce que d’autres doivent faire : tu n’as plus à le garder en tête.</div>
@@ -463,11 +535,14 @@ input,textarea{font-size:16px}
 </div>
 </sc-for>
 </section>
+</sc-if>
 
+<sc-if value="{{tv.reste}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="font-size: 15px; font-weight: 600; line-height: 1.4">{{unplannedCount}} éléments sans date à planifier · {{blockedCount}} bloqués en attente d’une autre tâche</div>
 <button onClick="{{goAmas}}" style="{{btnSecondary}}">Voir mes Amas</button>
 </section>
+</sc-if>
 </sc-if>
 
 <!-- ============ AMAS : liste ============ -->
@@ -1619,6 +1694,7 @@ input,textarea{font-size:16px}
 <button onClick="{{openArchives}}" style="{{menuItem}}">Archives ({{archCount}})</button>
 <button onClick="{{openExport}}" style="{{menuItem}}">Copier mes ajouts pour Claude</button>
 <button onClick="{{openBackup}}" style="{{menuItem}}">Sauvegarde & transfert</button>
+<button onClick="{{openLockSet}}" style="{{menuItem}}">Code de verrouillage</button>
 <button onClick="{{resetAll}}" style="{{menuItemDanger}}">Réinitialiser la maquette</button>
 <button onClick="{{toggleLogoMenu}}" style="{{menuItem}}">Fermer</button>
 </div>
@@ -2052,6 +2128,39 @@ input,textarea{font-size:16px}
 </div>
 </sc-if>
 
+
+<!-- ============ VERROUILLAGE ============ -->
+<sc-if value="{{lockSetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.5); z-index: 30; padding: 40px 16px">
+<div class="sup-sheet" role="dialog" aria-label="Code de verrouillage" style="background: #ffffff; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 17px; font-weight: 800">Code de verrouillage</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">{{lockSetHint}}</div>
+<input type="password" inputmode="numeric" autocomplete="new-password" value="{{lockA}}" onChange="{{onLockA}}" placeholder="Nouveau code (4 à 8 chiffres)" aria-label="Nouveau code" style="min-height: 48px; font-size: 20px; letter-spacing: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<input type="password" inputmode="numeric" autocomplete="new-password" value="{{lockB}}" onChange="{{onLockB}}" placeholder="Confirme le code" aria-label="Confirme le code" style="min-height: 48px; font-size: 20px; letter-spacing: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<button onClick="{{saveLock}}" style="{{btnPrimary}}">Enregistrer le code</button>
+<sc-if value="{{hasLock}}" hint-placeholder-val="{{ false }}"><button onClick="{{removeLock}}" style="min-height: 44px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 14px; font-weight: 700">Supprimer le code</button></sc-if>
+<button onClick="{{closeLockSet}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; background: linear-gradient(160deg, #124a0e, #247a1d 60%, #3d9a34); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; color: #ffffff">
+<span style="font-size: 26px; font-weight: 800">Superama</span>
+<span style="font-size: 14px; opacity: 0.9">Entre ton code pour ouvrir</span>
+<span style="font-size: 30px; letter-spacing: 10px; min-height: 40px">{{lockDots}}</span>
+<sc-if value="{{lockErr}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 999px">Code incorrect</span></sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, 72px); gap: 14px">
+<sc-for list="{{lockKeys}}" as="k" hint-placeholder-count="12"><button onClick="{{k.pick}}" aria-label="{{k.aria}}" style="{{k.style}}">{{k.l}}</button></sc-for>
+</div>
+<button onClick="{{lockForgot}}" style="border: none; background: none; color: #ffffff; opacity: 0.85; font-size: 13px; text-decoration: underline">Code oublié ?</button>
+<sc-if value="{{lockForgotOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: rgba(0,0,0,0.25); border-radius: 14px; padding: 12px; font-size: 13px; line-height: 1.45; max-width: 320px; display: flex; flex-direction: column; gap: 8px">
+<span>Pour des raisons de sécurité, le code ne peut pas être récupéré. Tu peux effacer les données de cet appareil (code compris), puis restaurer ta dernière sauvegarde.</span>
+<button onClick="{{lockWipe}}" style="min-height: 40px; border-radius: 10px; border: none; background: #ffffff; color: #a3184a; font-weight: 800">{{lockWipeLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
 </div>
 
 </template>

@@ -1,8 +1,9 @@
 /* Superama V1 — logique de l'application (reprise de la maquette).
    Aucune donnée personnelle ici : elles sont dans le navigateur (et, plus tard, dans la synchronisation). */
 
+const superHash = (code, salt) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)).then((buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 class Component extends DCLogic {
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'appLock'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -72,6 +73,15 @@ class Component extends DCLogic {
       }
     } catch (e) {}
     this.state = init;
+    // Verrouillage : l'app démarre verrouillée si un code est défini, et se reverrouille après 2 minutes en arrière-plan
+    this.state.locked = !!(this.state.appLock && this.state.appLock.hash);
+    try {
+      let hiddenAt = 0;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) hiddenAt = Date.now();
+        else if (hiddenAt && Date.now() - hiddenAt > 120000 && this.state.appLock && this.state.appLock.hash) this.setState({ locked: true, lockInput: '', lockErr: false });
+      });
+    } catch (e) {}
   }
 
   componentDidUpdate() {
@@ -1585,6 +1595,66 @@ class Component extends DCLogic {
       copyNotePoint: () => { try { navigator.clipboard.writeText(buildPoint()).then(() => this.setState({ notePointCopied: true }), () => {}); } catch (e) {} },
       notePointCopyLabel: s.notePointCopied ? 'Copié ✓ — colle-le dans une conversation avec Claude' : 'Copier pour Claude'
     };
+    // ---------- Vue d'aujourd'hui : blocs affichables + agenda
+    const TV_BLOCKS = [['prio', 'Priorités'], ['where', 'Je suis…'], ['agenda', 'Agenda'], ['prevu', 'Prévu aujourd’hui'], ['habits', 'Habitudes'], ['planning', 'Planning de la semaine'], ['recap', 'Récap'], ['echeances', 'Échéances'], ['relances', 'Relances'], ['reste', 'Reste à planifier']];
+    const tv = {}; TV_BLOCKS.forEach((b) => { tv[b[0]] = !(s.todayHidden || {})[b[0]]; });
+    const AG_N = { day: 1, three: 3, week: 7 }[s.agMode || 'three'] || 3;
+    const agStart = s.agMode === 'week' ? addDays(WEEK_START, (s.agOff || 0) * 7) : addDays(TODAY, (s.agOff || 0) * AG_N);
+    const H0A = 7, H1A = 23, PXA = AG_N === 7 ? 34 : 40;
+    const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+    const agDays = [];
+    for (let i = 0; i < AG_N; i++) {
+      const iso = addDays(agStart, i);
+      const dd = toD(iso);
+      const evs = evOn(iso);
+      const timed = evs.filter((e) => e.s !== undefined && e.s !== null);
+      const blocks = timed.map((e) => {
+        const isWork = e.tint === '#3b3f52' || /^Travail/.test(e.t || '');
+        const top = (Math.max(e.s, H0A) - H0A) * PXA, hgt = Math.max(PXA * 0.6, (Math.min(e.e, H1A) - Math.max(e.s, H0A)) * PXA);
+        return { t: e.t, time: fh(e.s), open: e.open || (() => this.setState({ tab: 'cal', selDay: iso })),
+          style: 'position: absolute; left: 2px; right: 2px; top: ' + top + 'px; height: ' + hgt + 'px; border: none; border-radius: 6px; padding: 3px 4px; text-align: left; overflow: hidden; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column; color: #ffffff; background: ' + (isWork ? '#5f6377' : (e.bg || '#c2570c')),
+          timeStyle: 'font-size: ' + (AG_N === 7 ? 8 : 10) + 'px; opacity: 0.85' };
+      });
+      // tâches du planning : placées dans les créneaux libres (ordre indicatif)
+      const allDay = evs.filter((e) => (e.s === undefined || e.s === null) && !/^Prévu :/.test(e.t || '')).map((e) => ({ t: e.t, open: () => this.setState({ tab: 'cal', selDay: iso }), style: 'border: none; text-align: left; border-radius: 6px; padding: 2px 4px; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; background: ' + (e.tint || '#f3f4f8') + '; color: ' + (e.color || '#3b3f52') + '; overflow: hidden; max-height: 30px' }));
+      const pIdx = diff(iso) - diff(WEEK0);
+      if (s.plan && s.plan.accepted && (s.plan.week || WEEK0) === WEEK0 && pIdx >= 0 && pIdx < 7) {
+        const busy = timed.map((e) => [e.s - 0.25, e.e + 0.25]);
+        let cursor = Math.max(8, iso === TODAY ? Math.ceil(nowH * 2) / 2 : 8);
+        (s.plan.days[pIdx] || []).forEach((pid) => {
+          if (s.plan.fixed[pid]) return; const e = entry(pid); if (!e || e.t.isDone) return;
+          const h = Math.max(0.5, e.h || 0.5);
+          let placed = false;
+          for (let guard = 0; guard < 60 && cursor + h <= 22.5; guard++) {
+            const clash = busy.find((b) => cursor < b[1] && cursor + h > b[0]);
+            if (!clash) { placed = true; break; }
+            cursor = Math.ceil(clash[1] * 4) / 4;
+          }
+          if (!placed) { allDay.push({ t: '◻ ' + e.title, open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }), style: 'border: 1.5px dashed #8fc489; text-align: left; border-radius: 6px; padding: 2px 4px; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; background: #f3faf1; color: #1c6316; overflow: hidden; max-height: 30px' }); return; }
+          blocks.push({ t: e.title, time: fh(cursor), open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }),
+            style: 'position: absolute; left: 2px; right: 2px; top: ' + ((cursor - H0A) * PXA) + 'px; height: ' + (h * PXA - 2) + 'px; border: 1.5px dashed #5aa64f; border-radius: 6px; padding: 2px 4px; text-align: left; overflow: hidden; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column; color: #1c4d17; background: #e8f5e5',
+            timeStyle: 'font-size: ' + (AG_N === 7 ? 8 : 10) + 'px; opacity: 0.8' });
+          busy.push([cursor, cursor + h]); cursor += h;
+        });
+      }
+      const isT = iso === TODAY;
+      agDays.push({
+        dow: WD[dd.getDay()].replace('.', ''), num: String(dd.getDate()), isToday: isT, blocks: blocks, allDay: allDay,
+        headStyle: 'flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px',
+        dowStyle: 'font-size: 11px; font-weight: 700; text-transform: uppercase; color: ' + (isT ? '#d0312d' : '#5f6377'),
+        numStyle: 'width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: ' + (isT ? '#ffffff' : '#1d1d2b') + '; background: ' + (isT ? '#d0312d' : 'transparent'),
+        colStyle: 'flex: 1; min-width: 0'
+      });
+    }
+    const ag = {
+      days: agDays, hasAllDay: agDays.some((d) => d.allDay.length > 0),
+      modes: [['day', 'Ce jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + ((s.agMode || 'three') === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ agMode: o[0], agOff: 0 }) })),
+      prev: () => this.setState({ agOff: (this.state.agOff || 0) - 1 }), next: () => this.setState({ agOff: (this.state.agOff || 0) + 1 }), today: () => this.setState({ agOff: 0 }),
+      hours: Array.from({ length: H1A - H0A + 1 }, (_, i) => ({ l: pad(H0A + i) + ':00', lineStyle: 'position: absolute; left: 40px; right: 0; top: ' + (i * PXA) + 'px; height: 1px; background: #eef0f5', labelStyle: 'position: absolute; left: 0; width: 36px; text-align: right; top: ' + (i * PXA - 7) + 'px; font-size: 10px; color: #8b8fa3' })),
+      scrollStyle: 'max-height: ' + (AG_N === 7 ? 420 : 380) + 'px; overflow-y: auto; border-radius: 8px',
+      gridStyle: 'position: relative; height: ' + ((H1A - H0A) * PXA) + 'px; margin-top: 8px',
+      nowStyle: 'position: absolute; left: 0; right: 0; height: 2px; background: #d0312d; top: ' + ((Math.min(Math.max(nowH, H0A), H1A) - H0A) * PXA) + 'px'
+    };
     // ---------- Export pour Claude
     const exportLines = [];
     s.newProjects.forEach((np) => { const a = AM.find((x) => x.id === np.amas); exportLines.push('NOUVEAU PROJET [' + np.id + '] : ' + (a ? a.name.toUpperCase() : '') + ' › ' + np.name + (np.kind === 'liste' ? ' (liste)' : '')); });
@@ -1706,6 +1776,35 @@ class Component extends DCLogic {
       cfMore: [['debts', 'Dettes & Tricount'], ['up', 'À venir'], ['report', 'Bilan du mois'], ['check', 'Saisie de la semaine']].map((o) => ({ l: o[1], style: chip(s.cfTab === o[0]), pick: () => (o[0] === 'check' ? this.setState({ ck: { step: 0, log: [] }, ckBal: {}, cfMoreOpen: false }) : this.setState({ cfTab: o[0], cfMoreOpen: false })) })),
       bDoable: bDoable, noDoable: bDoable.length === 0, doableToggle: () => this.setState({ doableAll: !this.state.doableAll }), doableToggleLabel: s.doableAll ? 'Voir moins' : 'Tout afficher', doableTotal: doableAll.length + ' tâche' + (doableAll.length > 1 ? 's' : '') + ' faisable' + (doableAll.length > 1 ? 's' : '') + ' maintenant',
       bDueFrise: bDueFrise, noDueFrise: bDueFrise.length === 0,
+      locked: !!s.locked, hasLock: !!(s.appLock && s.appLock.hash),
+      lockDots: '●'.repeat((s.lockInput || '').length) + '○'.repeat(Math.max(0, 4 - (s.lockInput || '').length)),
+      lockErr: !!s.lockErr, lockForgotOpen: !!s.lockForgotOpen, lockForgot: () => this.setState({ lockForgotOpen: !this.state.lockForgotOpen, lockWipeArmed: false }),
+      lockWipeLabel: s.lockWipeArmed ? 'Confirmer : tout effacer sur cet appareil' : 'Effacer les données de cet appareil',
+      lockWipe: () => { if (!this.state.lockWipeArmed) { this.setState({ lockWipeArmed: true }); return; } try { window.localStorage.removeItem(this.KEY); window.localStorage.removeItem('superama-base'); } catch (e) {} window.location.reload(); },
+      lockKeys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].map((k) => ({ l: k, aria: k === '⌫' ? 'Effacer' : (k === 'OK' ? 'Valider' : 'Chiffre ' + k),
+        style: 'width: 72px; height: 72px; border-radius: 999px; border: none; font-size: ' + (k === 'OK' ? 18 : 26) + 'px; font-weight: 700; color: #ffffff; background: ' + (k === 'OK' ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.16)'),
+        pick: () => {
+          const cur = this.state.lockInput || '';
+          if (k === '⌫') { this.setState({ lockInput: cur.slice(0, -1), lockErr: false }); return; }
+          const tryCode = (code) => superHash(code, this.state.appLock.salt).then((h) => { if (h === this.state.appLock.hash) this.setState({ locked: false, lockInput: '', lockErr: false, lockForgotOpen: false }); else this.setState({ lockInput: '', lockErr: true }); });
+          if (k === 'OK') { if (cur.length >= 4) tryCode(cur); return; }
+          if (cur.length >= 8) return;
+          const nx = cur + k; this.setState({ lockInput: nx, lockErr: false });
+          if (nx.length === (this.state.appLock.len || 0)) tryCode(nx);
+        } })),
+      lockSetOpen: !!s.lockSetOpen, openLockSet: () => this.setState({ lockSetOpen: true, logoMenu: false, lockA: '', lockB: '' }), closeLockSet: () => this.setState({ lockSetOpen: false }),
+      lockSetHint: (s.appLock && s.appLock.hash ? 'Un code est actif. Tu peux le changer ou le supprimer. ' : 'Superama te demandera ce code à chaque ouverture, et après 2 minutes en arrière-plan. ') + 'Il protège l’app si quelqu’un utilise ton téléphone déverrouillé. Note-le bien : il ne peut pas être récupéré.',
+      lockA: s.lockA || '', lockB: s.lockB || '', onLockA: (ev) => this.setState({ lockA: ev.target.value.replace(/[^0-9]/g, '').slice(0, 8) }), onLockB: (ev) => this.setState({ lockB: ev.target.value.replace(/[^0-9]/g, '').slice(0, 8) }),
+      saveLock: () => {
+        const a2 = this.state.lockA || '', b2 = this.state.lockB || '';
+        if (a2.length < 4) { this.setState({ toast: 'Le code doit faire au moins 4 chiffres.' }); return; }
+        if (a2 !== b2) { this.setState({ toast: 'Les deux codes ne sont pas identiques.' }); return; }
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((x) => x.toString(16).padStart(2, '0')).join('');
+        superHash(a2, salt).then((h) => this.setState({ appLock: { hash: h, salt: salt, len: a2.length }, lockSetOpen: false, lockA: '', lockB: '', toast: 'Code de verrouillage activé.' }));
+      },
+      removeLock: () => this.setState({ appLock: null, lockSetOpen: false, toast: 'Code de verrouillage supprimé.' }),
+      tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
+      tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),
       bSante: bSante, bLoad: bLoad, loadNote: loadNote, bSleepShown: s.sleepAll ? bSleep : bSleep.slice(0, 5), noSleep: bSleep.length === 0, sleepMore: bSleep.length > 5, sleepMoreLabel: s.sleepAll ? 'Voir moins' : 'Voir les ' + bSleep.length + ' projets', toggleSleepAll: () => this.setState({ sleepAll: !this.state.sleepAll }), bFrise: bFrise, bCoffre: bCoffre, bCoffreOn: bCoffreOn,
       planWeekLabel: 'Semaine du ' + fmt(WEEK0).slice(-5) + ' au ' + fmt(addDays(WEEK0, 6)).slice(-5), planTitle: 'Proposition pour la semaine du ' + fmt(WEEK0).slice(-5),
       planningIntro: shiftsSet ? 'Planning saisi. Vérifie tes horaires, puis demande une proposition d’organisation.' : 'Ton planning de la semaine prochaine est arrivé : saisis-le pour voir tes créneaux libres.',
