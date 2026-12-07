@@ -150,49 +150,77 @@ input,textarea{font-size:16px}
 <sc-if value="{{tv.agenda}}" hint-placeholder-val="{{ true }}">
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
-<span style="font-size: 16px; font-weight: 800">Agenda</span>
+<span style="font-size: 16px; font-weight: 800">{{ag.title}}</span>
 <div style="display: flex; align-items: center; gap: 4px">
 <button onClick="{{ag.prev}}" aria-label="Période précédente" style="width: 34px; height: 34px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 16px; font-weight: 800; color: #3b3f52">‹</button>
-<button onClick="{{ag.today}}" style="min-height: 34px; padding: 2px 10px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Aujourd’hui</button>
+<sc-if value="{{ag.notNow}}" hint-placeholder-val="{{ false }}"><button onClick="{{ag.today}}" style="min-height: 34px; padding: 2px 10px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 700; color: #3b3f52">Aujourd’hui</button></sc-if>
 <button onClick="{{ag.next}}" aria-label="Période suivante" style="width: 34px; height: 34px; border-radius: 999px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 16px; font-weight: 800; color: #3b3f52">›</button>
 </div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #e9ebf2; padding: 3px; border-radius: 10px">
 <sc-for list="{{ag.modes}}" as="m" hint-placeholder-count="3"><button onClick="{{m.pick}}" style="{{m.style}}">{{m.l}}</button></sc-for>
 </div>
-<div style="display: flex; padding-left: 40px">
-<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
-<div style="{{d.headStyle}}"><span style="{{d.dowStyle}}">{{d.dow}}</span><span style="{{d.numStyle}}">{{d.num}}</span></div>
+
+<sc-if value="{{ag.isDay}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ag.d0.items}}" as="x" hint-placeholder-count="3">
+<button onClick="{{x.open}}" style="display: flex; align-items: stretch; gap: 10px; border: none; background: none; padding: 0; text-align: left; min-height: 40px">
+<span style="width: 52px; flex-shrink: 0; display: flex; flex-direction: column; font-size: 13px; font-weight: 800; color: #1d1d2b; padding-top: 2px">{{x.from}}<span style="font-size: 11px; font-weight: 600; color: #8b8fa3">{{x.to}}</span></span>
+<span style="{{x.bar}}"></span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: #1d1d2b; padding-top: 2px; line-height: 1.3">{{x.t}}</span>
+</button>
+</sc-for>
+<sc-if value="{{ag.d0.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #5f6377">Rien de prévu à heure fixe.</span></sc-if>
+<sc-if value="{{ag.d0.hasTasks}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 4px; border-top: 1px solid #eef0f5; padding-top: 10px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 800; color: #1c6316; text-transform: uppercase; letter-spacing: 0.4px">{{ag.d0.tasksLabel}}</span>
+<sc-for list="{{ag.d0.tasks}}" as="x" hint-placeholder-count="3">
+<button onClick="{{x.open}}" style="display: flex; align-items: center; gap: 10px; border: none; background: #f3faf1; border-radius: 10px; padding: 8px 10px; text-align: left; min-height: 40px">
+<span style="width: 16px; height: 16px; border-radius: 5px; border: 2px solid #5aa64f; flex-shrink: 0"></span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #1d1d2b; line-height: 1.3">{{x.t}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #5f6377; flex-shrink: 0">{{x.h}}</span>
+</button>
 </sc-for>
 </div>
-<sc-if value="{{ag.hasAllDay}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; padding-left: 40px; border-bottom: 1px solid #eef0f5; padding-bottom: 6px">
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ag.isThree}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
-<div style="{{d.colStyle}}; display: flex; flex-direction: column; gap: 3px; padding: 0 2px">
-<sc-for list="{{d.allDay}}" as="x" hint-placeholder-count="1"><button onClick="{{x.open}}" style="{{x.style}}">{{x.t}}</button></sc-for>
+<div style="display: flex; flex-direction: column; gap: 5px; min-width: 0">
+<button onClick="{{d.openDay}}" style="border: none; background: none; padding: 0 0 4px; display: flex; align-items: baseline; gap: 5px; border-bottom: 2px solid #eef0f5"><span style="{{d.dowStyle}}">{{d.dow}}</span><span style="{{d.numStyle}}">{{d.num}}</span></button>
+<sc-for list="{{d.items}}" as="x" hint-placeholder-count="2">
+<button onClick="{{x.open}}" style="{{x.card}}"><span style="font-size: 11px; font-weight: 800; opacity: 0.8">{{x.from}}</span><span style="font-size: 12px; font-weight: 700; line-height: 1.25">{{x.t}}</span></button>
+</sc-for>
+<sc-for list="{{d.tasks3}}" as="x" hint-placeholder-count="2">
+<button onClick="{{x.open}}" style="border: 1.5px dashed #8fc489; background: #f3faf1; border-radius: 8px; padding: 5px 6px; text-align: left; font-size: 12px; font-weight: 600; color: #1c4d17; line-height: 1.25">{{x.t}}</button>
+</sc-for>
+<sc-if value="{{d.hasMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{d.openDay}}" style="border: none; background: none; text-align: left; padding: 2px 4px; font-size: 12px; font-weight: 800; color: #1c6316">{{d.moreTasks}}</button></sc-if>
+<sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #8b8fa3">Libre</span></sc-if>
 </div>
 </sc-for>
 </div>
 </sc-if>
-<div style="{{ag.scrollStyle}}">
-<div style="{{ag.gridStyle}}">
-<sc-for list="{{ag.hours}}" as="hr" hint-placeholder-count="8">
-<div style="{{hr.lineStyle}}"></div>
-<span style="{{hr.labelStyle}}">{{hr.l}}</span>
+
+<sc-if value="{{ag.isWeek}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; padding-left: 52px; font-size: 10px; color: #8b8fa3; justify-content: space-between; padding-bottom: 2px"><span>8h</span><span>12h</span><span>16h</span><span>20h</span><span>24h</span></div>
+<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="7">
+<button onClick="{{d.openDay}}" style="{{d.rowStyle}}">
+<span style="width: 44px; flex-shrink: 0; display: flex; align-items: baseline; gap: 3px"><span style="{{d.dowStyle}}">{{d.dow}}</span><span style="{{d.numStyle}}">{{d.num}}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="position: relative; height: 12px; border-radius: 6px; background: #eef0f5; overflow: hidden; display: block">
+<sc-for list="{{d.segs}}" as="g" hint-placeholder-count="2"><span style="{{g.style}}"></span></sc-for>
+</span>
+<span style="font-size: 12px; color: #3b3f52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-align: left">{{d.summary}}</span>
+</span>
+</button>
 </sc-for>
-<div style="position: absolute; left: 40px; right: 0; top: 0; bottom: 0; display: flex">
-<sc-for list="{{ag.days}}" as="d" hint-placeholder-count="3">
-<div style="{{d.colStyle}}; position: relative; height: 100%; border-left: 1px solid #eef0f5">
-<sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="2">
-<button onClick="{{b.open}}" style="{{b.style}}"><span style="{{b.timeStyle}}">{{b.time}}</span><span>{{b.t}}</span></button>
-</sc-for>
-<sc-if value="{{d.isToday}}" hint-placeholder-val="{{ false }}"><div style="{{ag.nowStyle}}"></div></sc-if>
+<span style="font-size: 11px; color: #5f6377; padding-top: 6px">Gris : travail · orange : événements. Touche un jour pour le détail.</span>
 </div>
-</sc-for>
-</div>
-</div>
-</div>
-<span style="font-size: 11px; color: #5f6377">Gris : travail · orange : événements · vert pointillé : tâches de ton planning, placées dans tes créneaux libres (ordre indicatif).</span>
+</sc-if>
 </section>
 </sc-if>
 <sc-if value="{{tv.prevu}}" hint-placeholder-val="{{ true }}">
@@ -1694,7 +1722,8 @@ input,textarea{font-size:16px}
 <button onClick="{{openArchives}}" style="{{menuItem}}">Archives ({{archCount}})</button>
 <button onClick="{{openExport}}" style="{{menuItem}}">Copier mes ajouts pour Claude</button>
 <button onClick="{{openBackup}}" style="{{menuItem}}">Sauvegarde & transfert</button>
-<button onClick="{{openLockSet}}" style="{{menuItem}}">Code de verrouillage</button>
+<div style="font-size: 12px; color: #5f6377; padding: 8px 12px 0">{{syncLabel}}</div>
+<button onClick="{{signOut}}" style="{{menuItem}}">Se déconnecter</button>
 <button onClick="{{resetAll}}" style="{{menuItemDanger}}">Réinitialiser la maquette</button>
 <button onClick="{{toggleLogoMenu}}" style="{{menuItem}}">Fermer</button>
 </div>
@@ -2168,6 +2197,8 @@ input,textarea{font-size:16px}
 <script src="preact.min.js"></script>
 <script src="runtime.js"></script>
 <script src="app.js"></script>
+<script src="vendor-supabase.js"></script>
+<script src="sync.js"></script>
 <script>
 if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>

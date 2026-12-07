@@ -89,6 +89,7 @@ class Component extends DCLogic {
     const out = {};
     keep.forEach((k) => { out[k] = this.state[k]; });
     try { window.localStorage.setItem(this.KEY, JSON.stringify(out)); } catch (e) {}
+    if (window.superamaSync) window.superamaSync.schedule();
   }
 
   amas() {
@@ -1595,65 +1596,68 @@ class Component extends DCLogic {
       copyNotePoint: () => { try { navigator.clipboard.writeText(buildPoint()).then(() => this.setState({ notePointCopied: true }), () => {}); } catch (e) {} },
       notePointCopyLabel: s.notePointCopied ? 'Copié ✓ — colle-le dans une conversation avec Claude' : 'Copier pour Claude'
     };
-    // ---------- Vue d'aujourd'hui : blocs affichables + agenda
+    // ---------- Vue d'aujourd'hui : blocs affichables + agenda (lisible d'un coup d'œil, sans défilement)
     const TV_BLOCKS = [['prio', 'Priorités'], ['where', 'Je suis…'], ['agenda', 'Agenda'], ['prevu', 'Prévu aujourd’hui'], ['habits', 'Habitudes'], ['planning', 'Planning de la semaine'], ['recap', 'Récap'], ['echeances', 'Échéances'], ['relances', 'Relances'], ['reste', 'Reste à planifier']];
-    const tv = {}; TV_BLOCKS.forEach((b) => { tv[b[0]] = !(s.todayHidden || {})[b[0]]; });
-    const AG_N = { day: 1, three: 3, week: 7 }[s.agMode || 'three'] || 3;
-    const agStart = s.agMode === 'week' ? addDays(WEEK_START, (s.agOff || 0) * 7) : addDays(TODAY, (s.agOff || 0) * AG_N);
-    const H0A = 7, H1A = 23, PXA = AG_N === 7 ? 34 : 40;
-    const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+    const tvHidden = Object.assign({ prio: true }, s.todayHidden || {}); // les priorités sont masquées tant que tu ne les affiches pas
+    const tv = {}; TV_BLOCKS.forEach((b) => { tv[b[0]] = !tvHidden[b[0]]; });
+    const agMode = s.agMode || 'day';
+    const AG_N = { day: 1, three: 3, week: 7 }[agMode] || 1;
+    const agStart = agMode === 'week' ? addDays(WEEK_START, (s.agOff || 0) * 7) : addDays(TODAY, (s.agOff || 0) * AG_N);
+    const hLabel = (h) => (h >= 1 ? (Math.round(h * 10) / 10 + ' h').replace('.', ',') : Math.round(h * 60) + ' min');
+    const isWorkEv = (e) => e.tint === '#3b3f52' && /^(Travail|Occupé)/.test(e.t || '');
     const agDays = [];
     for (let i = 0; i < AG_N; i++) {
       const iso = addDays(agStart, i);
       const dd = toD(iso);
+      const isT = iso === TODAY;
       const evs = evOn(iso);
-      const timed = evs.filter((e) => e.s !== undefined && e.s !== null);
-      const blocks = timed.map((e) => {
-        const isWork = e.tint === '#3b3f52' || /^Travail/.test(e.t || '');
-        const top = (Math.max(e.s, H0A) - H0A) * PXA, hgt = Math.max(PXA * 0.6, (Math.min(e.e, H1A) - Math.max(e.s, H0A)) * PXA);
-        return { t: e.t, time: fh(e.s), open: e.open || (() => this.setState({ tab: 'cal', selDay: iso })),
-          style: 'position: absolute; left: 2px; right: 2px; top: ' + top + 'px; height: ' + hgt + 'px; border: none; border-radius: 6px; padding: 3px 4px; text-align: left; overflow: hidden; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column; color: #ffffff; background: ' + (isWork ? '#5f6377' : (e.bg || '#c2570c')),
-          timeStyle: 'font-size: ' + (AG_N === 7 ? 8 : 10) + 'px; opacity: 0.85' };
+      const goDay = () => this.setState({ agMode: 'day', agOff: diff(iso) });
+      const items = [];
+      evs.filter((e) => !/^Prévu :/.test(e.t || '')).forEach((e) => {
+        const timed = e.s !== undefined && e.s !== null;
+        const work = isWorkEv(e);
+        const col = work ? '#5f6377' : (timed ? (e.bg || '#c2570c') : (e.color && e.color !== '#ffffff' ? e.color : '#8b8fa3'));
+        items.push({ s: timed ? e.s : -1, e: timed ? e.e : null, t: e.t, work: work, timed: timed, from: timed ? fh(e.s) : 'Journée', to: timed && e.e && !e.endless ? fh(e.e) : '',
+          open: e.open || (() => this.setState({ tab: 'cal', selDay: iso })),
+          bar: 'width: 4px; border-radius: 4px; flex-shrink: 0; background: ' + col,
+          card: 'border: none; border-radius: 8px; padding: 5px 6px; text-align: left; display: flex; flex-direction: column; gap: 1px; ' + (work ? 'background: #5f6377; color: #ffffff' : (timed ? 'background: ' + (e.bg || '#c2570c') + '; color: #ffffff' : 'background: #f3f4f8; color: #3b3f52')) });
       });
-      // tâches du planning : placées dans les créneaux libres (ordre indicatif)
-      const allDay = evs.filter((e) => (e.s === undefined || e.s === null) && !/^Prévu :/.test(e.t || '')).map((e) => ({ t: e.t, open: () => this.setState({ tab: 'cal', selDay: iso }), style: 'border: none; text-align: left; border-radius: 6px; padding: 2px 4px; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; background: ' + (e.tint || '#f3f4f8') + '; color: ' + (e.color || '#3b3f52') + '; overflow: hidden; max-height: 30px' }));
+      items.sort((a, b) => a.s - b.s);
+      const tasks = [];
       const pIdx = diff(iso) - diff(WEEK0);
       if (s.plan && s.plan.accepted && (s.plan.week || WEEK0) === WEEK0 && pIdx >= 0 && pIdx < 7) {
-        const busy = timed.map((e) => [e.s - 0.25, e.e + 0.25]);
-        let cursor = Math.max(8, iso === TODAY ? Math.ceil(nowH * 2) / 2 : 8);
         (s.plan.days[pIdx] || []).forEach((pid) => {
           if (s.plan.fixed[pid]) return; const e = entry(pid); if (!e || e.t.isDone) return;
-          const h = Math.max(0.5, e.h || 0.5);
-          let placed = false;
-          for (let guard = 0; guard < 60 && cursor + h <= 22.5; guard++) {
-            const clash = busy.find((b) => cursor < b[1] && cursor + h > b[0]);
-            if (!clash) { placed = true; break; }
-            cursor = Math.ceil(clash[1] * 4) / 4;
-          }
-          if (!placed) { allDay.push({ t: '◻ ' + e.title, open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }), style: 'border: 1.5px dashed #8fc489; text-align: left; border-radius: 6px; padding: 2px 4px; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; background: #f3faf1; color: #1c6316; overflow: hidden; max-height: 30px' }); return; }
-          blocks.push({ t: e.title, time: fh(cursor), open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }),
-            style: 'position: absolute; left: 2px; right: 2px; top: ' + ((cursor - H0A) * PXA) + 'px; height: ' + (h * PXA - 2) + 'px; border: 1.5px dashed #5aa64f; border-radius: 6px; padding: 2px 4px; text-align: left; overflow: hidden; font-size: ' + (AG_N === 7 ? 9 : 11) + 'px; font-weight: 700; line-height: 1.2; display: flex; flex-direction: column; color: #1c4d17; background: #e8f5e5',
-            timeStyle: 'font-size: ' + (AG_N === 7 ? 8 : 10) + 'px; opacity: 0.8' });
-          busy.push([cursor, cursor + h]); cursor += h;
+          tasks.push({ t: e.title, h: hLabel(e.h || 0.5), hh: e.h || 0.5, open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }) });
         });
       }
-      const isT = iso === TODAY;
+      // barre de la journée (semaine) : 8h → 24h
+      const segs = items.filter((x) => x.timed).map((x) => { const a = Math.max(8, x.s), b = Math.min(24, x.e || x.s + 1); if (b <= a) return null; return { style: 'position: absolute; top: 0; bottom: 0; left: ' + ((a - 8) / 16 * 100) + '%; width: ' + ((b - a) / 16 * 100) + '%; background: ' + (x.work ? '#5f6377' : '#e07a2e') + '; display: block' }; }).filter(Boolean);
+      const work = items.filter((x) => x.work && x.timed);
+      const others = items.filter((x) => !x.work);
+      const tH = tasks.reduce((a, x) => a + x.hh, 0);
+      const parts = [];
+      if (work.length) parts.push('Travail ' + work.map((x) => x.from + '–' + x.to).join(', '));
+      others.slice(0, 2).forEach((x) => parts.push((x.timed ? x.from + ' ' : '') + x.t));
+      if (others.length > 2) parts.push('+' + (others.length - 2));
+      if (tasks.length) parts.push(tasks.length + ' tâche' + (tasks.length > 1 ? 's' : '') + ' (' + hLabel(tH) + ')');
       agDays.push({
-        dow: WD[dd.getDay()].replace('.', ''), num: String(dd.getDate()), isToday: isT, blocks: blocks, allDay: allDay,
-        headStyle: 'flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px',
-        dowStyle: 'font-size: 11px; font-weight: 700; text-transform: uppercase; color: ' + (isT ? '#d0312d' : '#5f6377'),
-        numStyle: 'width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: ' + (isT ? '#ffffff' : '#1d1d2b') + '; background: ' + (isT ? '#d0312d' : 'transparent'),
-        colStyle: 'flex: 1; min-width: 0'
+        iso: iso, isToday: isT, items: items, tasks: tasks, tasks3: tasks.slice(0, 3), moreTasks: tasks.length > 3 ? '+ ' + (tasks.length - 3) + ' tâche' + (tasks.length > 4 ? 's' : '') : '', hasMore: tasks.length > 3, segs: segs, empty: !items.length && !tasks.length, openDay: goDay,
+        summary: parts.length ? parts.join(' · ') : 'Libre',
+        dow: WD[dd.getDay()].replace('.', ''), num: String(dd.getDate()),
+        dowStyle: 'font-size: 11px; font-weight: 800; text-transform: uppercase; color: ' + (isT ? '#d0312d' : '#5f6377'),
+        numStyle: 'font-size: 15px; font-weight: 800; color: ' + (isT ? '#d0312d' : '#1d1d2b'),
+        rowStyle: 'display: flex; align-items: center; gap: 8px; border: none; background: ' + (isT ? '#fdf3f2' : 'transparent') + '; border-radius: 10px; padding: 7px 4px; min-height: 48px; border-bottom: 1px solid #f1f2f6; text-align: left'
       });
     }
+    const d0 = agDays[0];
+    const titleD = toD(agStart);
     const ag = {
-      days: agDays, hasAllDay: agDays.some((d) => d.allDay.length > 0),
-      modes: [['day', 'Ce jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + ((s.agMode || 'three') === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ agMode: o[0], agOff: 0 }) })),
-      prev: () => this.setState({ agOff: (this.state.agOff || 0) - 1 }), next: () => this.setState({ agOff: (this.state.agOff || 0) + 1 }), today: () => this.setState({ agOff: 0 }),
-      hours: Array.from({ length: H1A - H0A + 1 }, (_, i) => ({ l: pad(H0A + i) + ':00', lineStyle: 'position: absolute; left: 40px; right: 0; top: ' + (i * PXA) + 'px; height: 1px; background: #eef0f5', labelStyle: 'position: absolute; left: 0; width: 36px; text-align: right; top: ' + (i * PXA - 7) + 'px; font-size: 10px; color: #8b8fa3' })),
-      scrollStyle: 'max-height: ' + (AG_N === 7 ? 420 : 380) + 'px; overflow-y: auto; border-radius: 8px',
-      gridStyle: 'position: relative; height: ' + ((H1A - H0A) * PXA) + 'px; margin-top: 8px',
-      nowStyle: 'position: absolute; left: 0; right: 0; height: 2px; background: #d0312d; top: ' + ((Math.min(Math.max(nowH, H0A), H1A) - H0A) * PXA) + 'px'
+      days: agDays, isDay: agMode === 'day', isThree: agMode === 'three', isWeek: agMode === 'week', notNow: !!(s.agOff || 0),
+      title: agMode === 'day' ? (d0.isToday ? 'Aujourd’hui' : WD[titleD.getDay()].replace('.', '') + ' ' + titleD.getDate() + ' ' + MONTHS[titleD.getMonth()]) : (agMode === 'week' ? 'Semaine du ' + titleD.getDate() + ' ' + MONTHS[titleD.getMonth()] : 'Agenda'),
+      d0: { items: d0.items, tasks: d0.tasks, hasTasks: d0.tasks.length > 0, empty: !d0.items.length, tasksLabel: 'Planning du jour · ' + hLabel(d0.tasks.reduce((a, x) => a + x.hh, 0)) },
+      modes: [['day', 'Jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + (agMode === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ agMode: o[0], agOff: 0 }) })),
+      prev: () => this.setState({ agOff: (this.state.agOff || 0) - 1 }), next: () => this.setState({ agOff: (this.state.agOff || 0) + 1 }), today: () => this.setState({ agOff: 0 })
     };
     // ---------- Export pour Claude
     const exportLines = [];
@@ -1803,6 +1807,8 @@ class Component extends DCLogic {
         superHash(a2, salt).then((h) => this.setState({ appLock: { hash: h, salt: salt, len: a2.length }, lockSetOpen: false, lockA: '', lockB: '', toast: 'Code de verrouillage activé.' }));
       },
       removeLock: () => this.setState({ appLock: null, lockSetOpen: false, toast: 'Code de verrouillage supprimé.' }),
+      syncLabel: (() => { const i = window.superamaSync ? window.superamaSync.info() : { email: '', status: 'off' }; if (!i.email) return 'Synchro : hors connexion'; return 'Synchro ' + ({ ok: '✓', sending: '…', offline: '(hors ligne)', error: '(erreur, nouvel essai)' }[i.status] || '') + ' · ' + i.email; })(),
+      signOut: () => { if (window.superamaSync) window.superamaSync.signOut(); },
       tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
       tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),
       bSante: bSante, bLoad: bLoad, loadNote: loadNote, bSleepShown: s.sleepAll ? bSleep : bSleep.slice(0, 5), noSleep: bSleep.length === 0, sleepMore: bSleep.length > 5, sleepMoreLabel: s.sleepAll ? 'Voir moins' : 'Voir les ' + bSleep.length + ' projets', toggleSleepAll: () => this.setState({ sleepAll: !this.state.sleepAll }), bFrise: bFrise, bCoffre: bCoffre, bCoffreOn: bCoffreOn,
@@ -1930,4 +1936,4 @@ class Component extends DCLogic {
   }
 }
 
-window.addEventListener('DOMContentLoaded', function () { window.superama = mountSuperama(Component, document.getElementById('tpl'), document.getElementById('app')); });
+window.SuperamaComponent = Component; window.SuperamaKeys = Component.KEEP; window.mountSuperama = mountSuperama;

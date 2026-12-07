@@ -1,0 +1,177 @@
+/* Superama — connexion et synchronisation entre appareils (Supabase).
+   - Rien ne s'affiche tant que tu n'es pas connecté : quelqu'un qui a le lien ne voit qu'un écran de connexion.
+   - Les données restent d'abord sur l'appareil (l'app marche hors connexion), puis partent en ligne
+     dès qu'elles changent, et arrivent sur les autres appareils en temps réel.
+   - Seule la clé publique est ici. Chaque ligne en base est protégée par Row Level Security :
+     un compte ne peut lire et écrire que ses propres données. */
+(function () {
+  var URL_SB = 'https://batydoicgjpjqdzsauye.supabase.co';
+  var KEY_SB = 'sb_publishable_TGxR4-gIIzX2aVrlWzEP4Q_Y7bV3PX7';
+  var LS_DATA = 'superama-donnees', LS_BASE = 'superama-base', LS_META = 'superama-sync', LS_DEV = 'superama-device';
+  var GREEN = '#247A1D';
+
+  var sb = null;
+  try { sb = window.supabase.createClient(URL_SB, KEY_SB, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'superama-auth' } }); } catch (e) { sb = null; }
+
+  var device = localStorage.getItem(LS_DEV);
+  if (!device) { device = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem(LS_DEV, device); }
+
+  var S = { user: null, status: 'off', comp: null, timer: null, channel: null, meta: null };
+  function hash(str) { var h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
+  function loadMeta(uid) { var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (!m || m.uid !== uid) m = { uid: uid, init: false, sent: {} }; return m; }
+  function saveMeta() { try { localStorage.setItem(LS_META, JSON.stringify(S.meta)); } catch (e) {} }
+  function keys() { return (window.SuperamaKeys || []).concat(['base']); }
+  function localValue(k) {
+    if (k === 'base') { try { return JSON.parse(localStorage.getItem(LS_BASE) || 'null'); } catch (e) { return null; } }
+    if (S.comp) return S.comp.state[k];
+    try { return (JSON.parse(localStorage.getItem(LS_DATA) || '{}') || {})[k]; } catch (e) { return undefined; }
+  }
+  function setStatus(st) { S.status = st; if (S.comp) S.comp.setState({ syncTick: Date.now() }); }
+
+  // ---------- écran de connexion (dessiné sans l'app : la forme de Superama reste cachée)
+  function css(el, s) { el.setAttribute('style', s); return el; }
+  function h(tag, s, txt) { var el = css(document.createElement(tag), s || ''); if (txt) el.textContent = txt; return el; }
+  function screen(build) {
+    var root = document.getElementById('app'); root.innerHTML = '';
+    var wrap = h('div', 'min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#124a0e,' + GREEN + ' 60%,#3d9a34);font-family:Inter,system-ui,sans-serif;box-sizing:border-box');
+    var card = h('div', 'width:100%;max-width:380px;background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)');
+    card.appendChild(h('div', 'font-size:26px;font-weight:800;color:#124a0e', 'Superama'));
+    build(card); wrap.appendChild(card); root.appendChild(wrap);
+  }
+  var inputCss = 'min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #c9ccd8;background:#fafbfd;color:#1d1d2b;box-sizing:border-box;width:100%';
+  var btnCss = 'min-height:48px;border:none;border-radius:12px;background:' + GREEN + ';color:#fff;font-size:16px;font-weight:800';
+  var linkCss = 'border:none;background:none;color:#3b3f52;font-size:14px;text-decoration:underline;padding:6px';
+  function frErr(m) {
+    m = String(m || '');
+    if (/Invalid login/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+    if (/not confirmed/i.test(m)) return 'Confirme d’abord ton e-mail (lien reçu par mail), puis reconnecte-toi.';
+    if (/Signups not allowed|signup.*disabled/i.test(m)) return 'La création de compte est fermée.';
+    if (/already registered/i.test(m)) return 'Ce compte existe déjà : connecte-toi.';
+    if (/Password should be/i.test(m)) return 'Mot de passe trop court (8 caractères minimum).';
+    if (/rate limit/i.test(m)) return 'Trop d’essais : réessaie dans quelques minutes.';
+    if (/fetch|network/i.test(m)) return 'Pas de connexion internet.';
+    return m;
+  }
+  function showLogin(mode, msg) {
+    screen(function (card) {
+      card.appendChild(h('div', 'font-size:14px;color:#4a4e63;line-height:1.45', mode === 'signup' ? 'Crée ton compte : il servira à synchroniser ton téléphone et ton ordinateur.' : 'Connecte-toi pour ouvrir ton espace.'));
+      var em = h('input', inputCss); em.type = 'email'; em.placeholder = 'E-mail'; em.autocomplete = 'username'; em.setAttribute('aria-label', 'E-mail');
+      var pw = h('input', inputCss); pw.type = 'password'; pw.placeholder = 'Mot de passe'; pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password'; pw.setAttribute('aria-label', 'Mot de passe');
+      var info = h('div', 'font-size:13px;font-weight:600;color:#a3184a;min-height:18px;line-height:1.4', msg || '');
+      var go = h('button', btnCss, mode === 'signup' ? 'Créer mon compte' : 'Se connecter');
+      var sw = h('button', linkCss, mode === 'signup' ? 'J’ai déjà un compte' : 'Créer un compte');
+      sw.onclick = function () { showLogin(mode === 'signup' ? 'login' : 'signup'); };
+      function submit() {
+        if (!sb) { info.textContent = 'Connexion impossible pour le moment.'; return; }
+        go.disabled = true; go.style.opacity = '.6'; info.style.color = '#a3184a'; info.textContent = '';
+        var p = mode === 'signup' ? sb.auth.signUp({ email: em.value.trim(), password: pw.value }) : sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value });
+        p.then(function (r) {
+          go.disabled = false; go.style.opacity = '1';
+          if (r.error) { info.textContent = frErr(r.error.message); return; }
+          if (mode === 'signup' && !r.data.session) { showLogin('login', ''); setTimeout(function () { var i = document.querySelector('#app div[style*="min-height:18px"]'); if (i) { i.style.color = GREEN; i.textContent = 'Compte créé. Clique sur le lien reçu par e-mail (même s’il mène à une page d’erreur), puis connecte-toi ici.'; } }, 0); return; }
+          start(r.data.session.user);
+        }).catch(function (e) { go.disabled = false; go.style.opacity = '1'; info.textContent = frErr(e && e.message); });
+      }
+      go.onclick = submit; pw.onkeydown = function (e) { if (e.key === 'Enter') submit(); };
+      [em, pw, info, go, sw].forEach(function (x) { card.appendChild(x); });
+    });
+  }
+  function showChoice(rows, done) {
+    var last = rows.reduce(function (a, r) { return r.updated_at > a ? r.updated_at : a; }, '');
+    var when = last ? new Date(last).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    screen(function (card) {
+      card.appendChild(h('div', 'font-size:15px;font-weight:700;color:#1d1d2b', 'Cet appareil et ton compte ont chacun des données.'));
+      card.appendChild(h('div', 'font-size:14px;color:#4a4e63;line-height:1.45', 'Lesquelles garder ? Les autres sont mises de côté sur cet appareil (rien n’est perdu).'));
+      var a = h('button', btnCss, 'Garder les données en ligne' + (when ? ' (' + when + ')' : ''));
+      var b = h('button', 'min-height:48px;border:1.5px solid ' + GREEN + ';border-radius:12px;background:#fff;color:' + GREEN + ';font-size:15px;font-weight:800', 'Garder celles de cet appareil');
+      a.onclick = function () { done('remote'); }; b.onclick = function () { done('local'); };
+      card.appendChild(a); card.appendChild(b);
+    });
+  }
+
+  // ---------- synchronisation
+  function applyRemote(k, v) {
+    S.meta.sent[k] = hash(JSON.stringify(v === undefined ? null : v)); saveMeta();
+    if (k === 'base') { try { localStorage.setItem(LS_BASE, JSON.stringify(v)); } catch (e) {} if (S.comp) S.comp.setState({ syncTick: Date.now() }); return; }
+    if (S.comp) { var p = {}; p[k] = v; S.comp.setState(p); }
+    else { try { var d = JSON.parse(localStorage.getItem(LS_DATA) || '{}') || {}; d[k] = v; localStorage.setItem(LS_DATA, JSON.stringify(d)); } catch (e) {} }
+  }
+  function dirty(k) { var v = localValue(k); if (v === undefined) return false; return hash(JSON.stringify(v)) !== S.meta.sent[k]; }
+  function push() {
+    S.timer = null; if (!S.user || !S.meta.init) return;
+    if (!navigator.onLine) { setStatus('offline'); return; }
+    var now = new Date().toISOString(), rows = [], hs = {};
+    keys().forEach(function (k) { var v = localValue(k); if (v === undefined) return; var j = JSON.stringify(v); var hh = hash(j); if (hh !== S.meta.sent[k]) { rows.push({ user_id: S.user.id, k: k, v: v, device: device, updated_at: now }); hs[k] = hh; } });
+    if (!rows.length) { setStatus('ok'); return; }
+    setStatus('sending');
+    sb.from('superama_kv').upsert(rows).then(function (r) {
+      if (r.error) { setStatus('error'); S.timer = setTimeout(push, 5000); return; }
+      Object.keys(hs).forEach(function (k) { S.meta.sent[k] = hs[k]; }); saveMeta(); setStatus('ok');
+    }).catch(function () { setStatus('offline'); S.timer = setTimeout(push, 5000); });
+  }
+  function schedule() { if (!S.user) return; if (S.timer) clearTimeout(S.timer); S.timer = setTimeout(push, 400); }
+  function pull() {
+    if (!S.user || !navigator.onLine) return Promise.resolve();
+    return sb.from('superama_kv').select('k,v,device,updated_at').then(function (r) {
+      if (r.error) return;
+      r.data.forEach(function (row) { if (!dirty(row.k)) { if (hash(JSON.stringify(row.v)) !== S.meta.sent[row.k] || hash(JSON.stringify(localValue(row.k) === undefined ? null : localValue(row.k))) !== hash(JSON.stringify(row.v))) applyRemote(row.k, row.v); } });
+      schedule();
+    });
+  }
+  function listen() {
+    if (S.channel) return;
+    S.channel = sb.channel('kv-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'superama_kv', filter: 'user_id=eq.' + S.user.id }, function (p) {
+      var row = p.new; if (!row || !row.k || row.device === device) return;
+      if (dirty(row.k)) return; // une modif locale part juste après : elle l'emporte
+      applyRemote(row.k, row.v);
+    }).subscribe(function (st) { if (st === 'SUBSCRIBED') { setStatus('ok'); pull(); } });
+  }
+  function mount() {
+    if (!S.comp) {
+      window.superama = window.mountSuperama(window.SuperamaComponent, document.getElementById('tpl'), document.getElementById('app'));
+      S.comp = window.superama;
+    }
+    if (S.user) { listen(); schedule(); }
+  }
+  function start(user) {
+    S.user = user; S.meta = loadMeta(user.id);
+    if (S.meta.init) { mount(); pull(); return; }
+    if (!navigator.onLine) { S.meta.init = false; mount(); return; }
+    sb.from('superama_kv').select('k,v,device,updated_at').then(function (r) {
+      if (r.error) { showLogin('login', 'Erreur de synchro : ' + r.error.message); return; }
+      var rows = r.data || [];
+      var hasLocal = !!(localStorage.getItem(LS_DATA) || localStorage.getItem(LS_BASE));
+      function useRemote() {
+        if (hasLocal) { try { localStorage.setItem('superama-avant-synchro', JSON.stringify({ at: new Date().toISOString(), data: localStorage.getItem(LS_DATA), base: localStorage.getItem(LS_BASE) })); } catch (e) {} }
+        try { localStorage.removeItem(LS_DATA); } catch (e) {}
+        var d = {}; rows.forEach(function (row) { if (row.k === 'base') localStorage.setItem(LS_BASE, JSON.stringify(row.v)); else d[row.k] = row.v; S.meta.sent[row.k] = hash(JSON.stringify(row.v)); });
+        localStorage.setItem(LS_DATA, JSON.stringify(d)); S.meta.init = true; saveMeta(); mount();
+      }
+      function useLocal() { S.meta.init = true; S.meta.sent = {}; saveMeta(); mount(); }
+      if (!rows.length) useLocal();
+      else if (!hasLocal) useRemote();
+      else showChoice(rows, function (c) { if (c === 'remote') useRemote(); else useLocal(); });
+    }).catch(function () { mount(); });
+  }
+
+  window.superamaSync = {
+    schedule: schedule,
+    info: function () { return { email: S.user ? S.user.email : '', status: S.status }; },
+    signOut: function () { if (!sb) return; sb.auth.signOut().finally(function () { try { localStorage.removeItem(LS_META); } catch (e) {} location.reload(); }); },
+    pullNow: pull
+  };
+  window.addEventListener('online', function () { pull(); schedule(); });
+  window.addEventListener('offline', function () { setStatus('offline'); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+
+  window.addEventListener('DOMContentLoaded', function () {
+    if (!sb) { showLogin('login', 'Connexion impossible pour le moment.'); return; }
+    sb.auth.getSession().then(function (r) {
+      var ses = r && r.data && r.data.session;
+      if (ses && ses.user) { start(ses.user); return; }
+      var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {}
+      if (!navigator.onLine && m && m.init) { mount(); setStatus('offline'); return; } // hors connexion : on ouvre quand même tes données locales
+      showLogin('login');
+    }).catch(function () { var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (m && m.init) mount(); else showLogin('login'); });
+  });
+})();
