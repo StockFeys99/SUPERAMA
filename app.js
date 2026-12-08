@@ -117,7 +117,7 @@ class Component extends DCLogic {
 
   renderVals() {
     const s = this.state;
-    const accent = s.tab === 'coffre' ? '#ec7a2c' : (this.props.accent ?? '#247A1D');
+    const accent = s.tab === 'coffre' ? '#1f5fbf' : (this.props.accent ?? '#247A1D');
     const _now = new Date();
     const _iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const TODAY = _iso(_now);
@@ -1791,13 +1791,13 @@ class Component extends DCLogic {
       inCoffre: s.tab === 'coffre', notCoffre: s.tab !== 'coffre', rootTheme: s.tab === 'coffre' ? 'coffre' : 'projets',
       switchSpace: () => this.setState({ tab: this.state.tab === 'coffre' ? 'today' : 'coffre', cfTab: 'home', cfMoreOpen: false, logoMenu: false, amasId: null, projId: null, toast: '' }),
       switchAria: s.tab === 'coffre' ? 'Revenir aux projets' : 'Ouvrir le Coffre',
-      switchStyle: 'display: flex; align-items: center; gap: 8px; background: ' + (s.tab === 'coffre' ? 'rgba(236,122,44,0.16)' : '#f6f1ea') + '; border: none; border-radius: 999px; min-height: 40px; padding: 4px 12px 4px 8px; color: #1d1d2b',
+      switchStyle: 'display: flex; align-items: center; gap: 8px; background: ' + (s.tab === 'coffre' ? 'rgba(31,95,191,0.18)' : '#f6f1ea') + '; border: none; border-radius: 999px; min-height: 40px; padding: 4px 12px 4px 8px; color: #1d1d2b',
       spaceLabel: s.tab === 'coffre' ? 'Coffre' : 'Projets', spaceLabelStyle: 'font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: ' + (s.tab === 'coffre' ? accent : '#c9372c'),
       cfNav: [['home', 'Accueil', '⌂'], ['mv', 'Mouvements', '⇅'], ['add', 'Dépense', '+'], ['env', 'Budget', '▤'], ['pots', 'Épargne', '◍']].map((o) => ({
         l: o[1], icon: o[2],
         pick: o[0] === 'add' ? () => this.setState({ cfForm: { mode: 'mv', kind: 'out', amount: '', label: '', date: TODAY, acc: 'bnp', to: 'cash', env: '', src: 'salaire', sens: 'dette', who: '', recur: '', target: '', liquid: true, dir: 'add', shared: false, share: '', triDir: 'in' }, cfMoreOpen: false }) : () => this.setState({ cfTab: o[0], cfMoreOpen: false }),
         style: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; background: none; border: none; font-size: 11px; font-weight: 700; color: ' + (s.cfTab === o[0] ? accent : '#5f6377'),
-        iconStyle: o[0] === 'add' ? 'width: 46px; height: 46px; margin-top: -14px; border-radius: 999px; background: ' + accent + '; color: #ffffff; font-size: 28px; font-weight: 600; line-height: 46px; text-align: center; display: block; box-shadow: 0 6px 16px rgba(236,122,44,0.45)' : 'font-size: 20px; line-height: 1; display: block'
+        iconStyle: o[0] === 'add' ? 'width: 46px; height: 46px; margin-top: -14px; border-radius: 999px; background: ' + accent + '; color: #ffffff; font-size: 28px; font-weight: 600; line-height: 46px; text-align: center; display: block; box-shadow: 0 6px 16px rgba(31,95,191,0.45)' : 'font-size: 20px; line-height: 1; display: block'
       })),
       cfMoreOpen: !!s.cfMoreOpen && s.tab === 'coffre', toggleCfMore: () => this.setState({ cfMoreOpen: !this.state.cfMoreOpen }), cfMoreLabel: s.cfMoreOpen ? 'Fermer' : 'Plus ▾',
       cfMore: [['debts', 'Dettes & Tricount'], ['up', 'À venir'], ['report', 'Bilan du mois'], ['check', 'Saisie de la semaine']].map((o) => ({ l: o[1], style: chip(s.cfTab === o[0]), pick: () => (o[0] === 'check' ? this.setState({ ck: { step: 0, log: [] }, ckBal: {}, cfMoreOpen: false }) : this.setState({ cfTab: o[0], cfMoreOpen: false })) })),
