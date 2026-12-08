@@ -1791,8 +1791,8 @@ class Component extends DCLogic {
       inCoffre: s.tab === 'coffre', notCoffre: s.tab !== 'coffre', rootTheme: s.tab === 'coffre' ? 'coffre' : 'projets',
       switchSpace: () => this.setState({ tab: this.state.tab === 'coffre' ? 'today' : 'coffre', cfTab: 'home', cfMoreOpen: false, logoMenu: false, amasId: null, projId: null, toast: '' }),
       switchAria: s.tab === 'coffre' ? 'Revenir aux projets' : 'Ouvrir le Coffre',
-      switchStyle: 'display: flex; align-items: center; gap: 8px; background: ' + (s.tab === 'coffre' ? 'rgba(31,95,191,0.18)' : '#eef6ec') + '; border: none; border-radius: 999px; min-height: 40px; padding: 4px 12px 4px 8px; color: #1d1d2b',
-      spaceLabel: s.tab === 'coffre' ? 'Coffre' : 'Projets', spaceLabelStyle: 'font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: ' + accent,
+      switchStyle: 'display: flex; align-items: center; gap: 8px; background: ' + (s.tab === 'coffre' ? 'rgba(31,95,191,0.18)' : '#f6f1ea') + '; border: none; border-radius: 999px; min-height: 40px; padding: 4px 12px 4px 8px; color: #1d1d2b',
+      spaceLabel: s.tab === 'coffre' ? 'Coffre' : 'Projets', spaceLabelStyle: 'font-size: 11px; font-weight: 800; letter-spacing: 0.3px; color: ' + (s.tab === 'coffre' ? accent : '#c9372c'),
       cfNav: [['home', 'Accueil', '⌂'], ['mv', 'Mouvements', '⇅'], ['add', 'Dépense', '+'], ['env', 'Budget', '▤'], ['pots', 'Épargne', '◍']].map((o) => ({
         l: o[1], icon: o[2],
         pick: o[0] === 'add' ? () => this.setState({ cfForm: { mode: 'mv', kind: 'out', amount: '', label: '', date: TODAY, acc: 'bnp', to: 'cash', env: '', src: 'salaire', sens: 'dette', who: '', recur: '', target: '', liquid: true, dir: 'add', shared: false, share: '', triDir: 'in' }, cfMoreOpen: false }) : () => this.setState({ cfTab: o[0], cfMoreOpen: false }),

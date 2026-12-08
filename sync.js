@@ -33,9 +33,12 @@
   function h(tag, s, txt) { var el = css(document.createElement(tag), s || ''); if (txt) el.textContent = txt; return el; }
   function screen(build) {
     var root = document.getElementById('app'); root.innerHTML = '';
-    var wrap = h('div', 'min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#124a0e,' + GREEN + ' 60%,#3d9a34);font-family:Inter,system-ui,sans-serif;box-sizing:border-box');
+    var wrap = h('div', 'min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 30%,#fbf6ef,#eaded0 75%);font-family:Inter,system-ui,sans-serif;box-sizing:border-box');
     var card = h('div', 'width:100%;max-width:380px;background:#fff;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)');
-    card.appendChild(h('div', 'font-size:26px;font-weight:800;color:#124a0e', 'Superama'));
+    var brand = h('div', 'display:flex;align-items:center;gap:12px');
+    var lg = document.createElement('img'); lg.src = 'icons/logo-clair.png'; lg.alt = ''; css(lg, 'width:56px;height:56px;border-radius:14px;display:block');
+    brand.appendChild(lg); brand.appendChild(h('div', 'font-size:26px;font-weight:800;color:#124a0e', 'Superama'));
+    card.appendChild(brand);
     build(card); wrap.appendChild(card); root.appendChild(wrap);
   }
   var inputCss = 'min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #c9ccd8;background:#fafbfd;color:#1d1d2b;box-sizing:border-box;width:100%';
