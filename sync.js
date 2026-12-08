@@ -158,7 +158,18 @@
     schedule: schedule,
     info: function () { return { email: S.user ? S.user.email : '', status: S.status }; },
     signOut: function () { if (!sb) return; sb.auth.signOut().finally(function () { try { localStorage.removeItem(LS_META); } catch (e) {} location.reload(); }); },
-    pullNow: pull
+    pullNow: pull,
+    force: function () {
+      if (!S.user) return Promise.resolve('Pas connecté : reconnecte-toi pour synchroniser.');
+      if (!navigator.onLine) return Promise.resolve('Pas de réseau pour l’instant : tes modifs partiront toutes seules au retour du réseau.');
+      // on relance l'écoute en temps réel au cas où elle se serait coupée (métro, veille…)
+      try { if (S.channel) { sb.removeChannel(S.channel); S.channel = null; } } catch (e) { S.channel = null; }
+      if (S.timer) { clearTimeout(S.timer); S.timer = null; }
+      return pull().then(function () { push(); return new Promise(function (res) { setTimeout(res, 1200); }); }).then(function () {
+        listen();
+        return S.status === 'error' || S.status === 'offline' ? 'La synchro n’a pas abouti, nouvel essai automatique dans quelques secondes.' : 'Synchronisé ✓';
+      }).catch(function () { return 'La synchro n’a pas abouti, réessaie dans un instant.'; });
+    }
   };
   window.addEventListener('online', function () { pull(); schedule(); });
   window.addEventListener('offline', function () { setStatus('offline'); });

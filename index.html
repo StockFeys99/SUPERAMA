@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Superama">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -45,6 +45,24 @@ header,nav,main,section,[data-theme]{transition:background-color .35s ease,color
 [data-theme="coffre"] [style*="color: #6b4600"]{color:#f3c46b !important}
 [data-theme="coffre"] input,[data-theme="coffre"] textarea{background:#0f1830 !important;color:#e6ebf5 !important;border-color:#33456a !important;color-scheme:dark}
 @media (prefers-reduced-motion: reduce){button{transition:none}button:active{transform:none}.sup-sheet,.sup-fade{animation:none}}
+.sup-today{display:flex;flex-direction:column;gap:18px}
+@media (min-width:1000px){
+#app [data-theme]{max-width:none !important;display:grid !important;grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#app [data-theme]>header{grid-column:2;grid-row:1;padding-left:32px !important;padding-right:32px !important}
+#app [data-theme]>main{grid-column:2;grid-row:2;padding:24px 32px 40px !important;width:100%;max-width:1280px;box-sizing:border-box}
+#app [data-theme]>nav{grid-column:1;grid-row:1/span 2;display:flex !important;flex-direction:column;gap:4px;padding:28px 14px !important;border-top:none !important;border-right:1px solid #e4e6ee}
+#app [data-theme]>nav::before{order:-2;content:"Superama";font-size:22px;font-weight:800;color:#124a0e;padding:0 12px 18px}
+[data-theme="coffre"]>nav::before{content:"Coffre";color:#e6ebf5 !important}
+#app [data-theme]>nav>button{flex-direction:row !important;justify-content:flex-start !important;gap:12px !important;min-height:46px !important;padding:8px 14px !important;font-size:15px !important;border-radius:12px !important;width:100%}
+#app [data-theme]>nav>button[aria-label="Capture rapide"]{order:-1;margin-bottom:10px;background:#e8f5e5 !important;color:#124a0e !important}
+#app [data-theme]>nav>button[aria-label="Capture rapide"]::after{content:"Capture rapide";font-weight:800}
+#app [data-theme]>nav>button:hover{background:#f0f1f6 !important}
+#app [data-theme]>div[style*="position: absolute"]>*{max-width:600px;margin-left:auto !important;margin-right:auto !important}
+.sup-today{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,480px);gap:18px 28px;align-items:start}
+.sup-today>*{grid-column:1}
+.sup-today>.sup-ag{grid-column:2;grid-row:1/span 40;position:sticky;top:0}
+.sup-cards{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+}
 </style>
 <style>
 html,body{height:100%;background:#f5f6fa}
@@ -98,6 +116,7 @@ input,textarea{font-size:16px}
 
 <!-- ============ AUJOURD'HUI ============ -->
 <sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+<div class="sup-today">
 
 
 <div style="display: flex; justify-content: flex-end; margin-bottom: -4px">
@@ -148,7 +167,7 @@ input,textarea{font-size:16px}
 </sc-if>
 
 <sc-if value="{{tv.agenda}}" hint-placeholder-val="{{ true }}">
-<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<section class="sup-ag" style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
 <span style="font-size: 16px; font-weight: 800">{{ag.title}}</span>
 <div style="display: flex; align-items: center; gap: 4px">
@@ -571,11 +590,12 @@ input,textarea{font-size:16px}
 <button onClick="{{goAmas}}" style="{{btnSecondary}}">Voir mes Amas</button>
 </section>
 </sc-if>
+</div>
 </sc-if>
 
 <!-- ============ AMAS : liste ============ -->
 <sc-if value="{{isAmasList}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 10px">
+<div class="sup-cards" style="display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{amasCards}}" as="a" hint-placeholder-count="6">
 <button onClick="{{a.open}}" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; text-align: left; width: 100%">
 <div style="display: flex; align-items: center; gap: 12px; width: 100%">
@@ -1708,6 +1728,18 @@ input,textarea{font-size:16px}
 </sc-for>
 </div>
 </sc-if>
+<sc-if value="{{q.hasFollow}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed #b9d9b4; padding-top: 8px">
+<span style="font-size: 12px; font-weight: 700; color: #4a4e63">Tâche suivante, dans le même projet ({{q.followWhere}})</span>
+<input type="text" value="{{q.followVal}}" onChange="{{q.onFollow}}" aria-label="Nouvelle tâche associée" placeholder="Ex. Relancer le trésorier" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b">
+<span style="font-size: 12px; font-weight: 700; color: #4a4e63">Pour quand ?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{q.followWhen}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" style="{{o.style}}">{{o.l}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
 </div>
 </sc-for>
 </section>
@@ -1723,6 +1755,7 @@ input,textarea{font-size:16px}
 <button onClick="{{openExport}}" style="{{menuItem}}">Copier mes ajouts pour Claude</button>
 <button onClick="{{openBackup}}" style="{{menuItem}}">Sauvegarde & transfert</button>
 <div style="font-size: 12px; color: #5f6377; padding: 8px 12px 0">{{syncLabel}}</div>
+<button onClick="{{forceSync}}" style="{{menuItem}}">Forcer la synchronisation</button>
 <button onClick="{{signOut}}" style="{{menuItem}}">Se déconnecter</button>
 <button onClick="{{resetAll}}" style="{{menuItemDanger}}">Réinitialiser la maquette</button>
 <button onClick="{{toggleLogoMenu}}" style="{{menuItem}}">Fermer</button>

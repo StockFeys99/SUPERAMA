@@ -3,7 +3,7 @@
 
 const superHash = (code, salt) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)).then((buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 class Component extends DCLogic {
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'appLock'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -73,6 +73,7 @@ class Component extends DCLogic {
       }
     } catch (e) {}
     this.state = init;
+    try { let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => this.setState({ wideTick: window.innerWidth >= 1000 }), 150); }); } catch (e) {}
     // Verrouillage : l'app démarre verrouillée si un code est défini, et se reverrouille après 2 minutes en arrière-plan
     this.state.locked = !!(this.state.appLock && this.state.appLock.hash);
     try {
@@ -500,7 +501,7 @@ class Component extends DCLogic {
     const qOpt = (l, fn, on) => ({ l: l, style: chip(!!on), pick: fn });
     const setAns = (k) => this.setState({ ans: Object.assign({}, this.state.ans, { [k]: true }) });
     const mailQs = [];
-    const q0 = (q, opts) => ({ q: q, opts: opts, hasSub: false, sub: [], hasInput: false, inputVal: '', onInput: () => {} });
+    const q0 = (q, opts) => ({ q: q, opts: opts, hasSub: false, sub: [], hasInput: false, inputVal: '', onInput: () => {}, hasFollow: false, followVal: '', onFollow: () => {}, followWhen: [], followWhere: '' });
     if ((!s.coffre.lastCheck || diff(TODAY) - diff(s.coffre.lastCheck) >= 7) && !ans['cf-' + TODAY]) {
       mailQs.push(q0('Coffre : ' + (s.coffre.lastCheck ? 'ta dernière saisie date du ' + fmt(s.coffre.lastCheck) : 'tu n’as pas encore fait de saisie') + '. On la fait maintenant ? (5 minutes)', [
         qOpt('Ouvrir la saisie', () => { setAns('cf-' + TODAY); this.setState({ mailOpen: false, tab: 'coffre', cfTab: 'home', ck: { step: 0, log: [] }, ckBal: {} }); }),
@@ -532,11 +533,31 @@ class Component extends DCLogic {
       ]));
     });
     all.filter((t) => t.due && t.dueMode !== 'after' && t.due <= TODAY && !t.isDone && !ans['d-' + t.id]).forEach((t) => {
-      mailQs.push(q0('As-tu eu le temps de faire : « ' + t.t + ' » ?', [
+      const fk = 'fu-' + t.id, fOpen = s.followOpen === t.id;
+      const q = q0('As-tu eu le temps de faire : « ' + t.t + ' » ?', [
         qOpt('Oui', () => { toggleDone(t.id); setAns('d-' + t.id); }),
+        qOpt('Oui, nouvelle tâche associée', () => this.setState({ followOpen: fOpen ? null : t.id }), fOpen),
         qOpt('Pas encore', () => setAns('d-' + t.id)),
         qOpt('Reporter à demain', () => { this.setEdit(t.id, { due: addDays(TODAY, 1) }); setAns('d-' + t.id); })
-      ]));
+      ]);
+      if (fOpen) {
+        q.hasFollow = true;
+        q.followWhere = (((AM.find((x) => x.id === t.amasId) || {}).name) || '').toUpperCase() + ' › ' + (t.projName || '');
+        q.followVal = (s.mailDraft || {})[fk] || '';
+        q.onFollow = (e) => this.setState({ mailDraft: Object.assign({}, this.state.mailDraft, { [fk]: e.target.value }) });
+        q.followWhen = [['Aujourd’hui', TODAY], ['Demain', addDays(TODAY, 1)], ['Dans 3 jours', addDays(TODAY, 3)], ['Dans une semaine', addDays(TODAY, 7)], ['Sans date', '']].map((o) => qOpt(o[0], () => {
+          const v = ((this.state.mailDraft || {})[fk] || '').trim();
+          if (!v) { this.setState({ toast: 'Écris d’abord la tâche suivante.' }); return; }
+          toggleDone(t.id);
+          const nid = 'x' + Date.now();
+          const ed = Object.assign({}, this.state.edits);
+          if (o[1]) ed[nid] = { due: o[1] };
+          const dr = Object.assign({}, this.state.mailDraft); delete dr[fk];
+          this.setState({ extra: this.state.extra.concat([{ id: nid, t: v, type: 'T', amas: t.amasId, proj: t.projId, note: 'Suite de « ' + t.t + ' »' }]), edits: ed, mailDraft: dr, followOpen: null,
+            ans: Object.assign({}, this.state.ans, { ['d-' + t.id]: true }), toast: 'Fait ✓ et nouvelle tâche ajoutée' + (o[1] ? ' (' + fmt(o[1]) + ')' : '') });
+        }));
+      }
+      mailQs.push(q);
     });
     all.filter((t) => t.type === 'A' && !t.isDone && !ans['a-' + t.id]).forEach((t) => {
       mailQs.push(q0('As-tu reçu : « ' + t.t + ' » ?', [
@@ -951,7 +972,7 @@ class Component extends DCLogic {
     });
     if (partage) events = events.filter((e) => e.shared);
     const evOn = (iso) => events.filter((e) => e.date === iso).sort((x, y) => (x.s === undefined ? -1 : (y.s === undefined ? 1 : x.s - y.s)));
-    const monthBase = new Date(2026, 10 + s.monthOff, 1, 12);
+    const monthBase = new Date(toD(TODAY).getFullYear(), toD(TODAY).getMonth() + (s.monthOff || 0), 1, 12);
     const mY = monthBase.getFullYear(), mM = monthBase.getMonth();
     const firstOff = (monthBase.getDay() + 6) % 7;
     const nDays = new Date(mY, mM + 1, 0, 12).getDate();
@@ -1600,7 +1621,9 @@ class Component extends DCLogic {
     const TV_BLOCKS = [['prio', 'Priorités'], ['where', 'Je suis…'], ['agenda', 'Agenda'], ['prevu', 'Prévu aujourd’hui'], ['habits', 'Habitudes'], ['planning', 'Planning de la semaine'], ['recap', 'Récap'], ['echeances', 'Échéances'], ['relances', 'Relances'], ['reste', 'Reste à planifier']];
     const tvHidden = Object.assign({ prio: true }, s.todayHidden || {}); // les priorités sont masquées tant que tu ne les affiches pas
     const tv = {}; TV_BLOCKS.forEach((b) => { tv[b[0]] = !tvHidden[b[0]]; });
-    const agMode = s.agMode || 'day';
+    const WIDE = typeof window !== 'undefined' && window.innerWidth >= 1000; // ordinateur : agenda de la semaine à droite
+    const agKey = WIDE ? 'agModeWide' : 'agMode';
+    const agMode = (WIDE ? s.agModeWide || 'week' : s.agMode) || 'day';
     const AG_N = { day: 1, three: 3, week: 7 }[agMode] || 1;
     const agStart = agMode === 'week' ? addDays(WEEK_START, (s.agOff || 0) * 7) : addDays(TODAY, (s.agOff || 0) * AG_N);
     const hLabel = (h) => (h >= 1 ? (Math.round(h * 10) / 10 + ' h').replace('.', ',') : Math.round(h * 60) + ' min');
@@ -1611,7 +1634,7 @@ class Component extends DCLogic {
       const dd = toD(iso);
       const isT = iso === TODAY;
       const evs = evOn(iso);
-      const goDay = () => this.setState({ agMode: 'day', agOff: diff(iso) });
+      const goDay = () => this.setState({ [agKey]: 'day', agOff: diff(iso) });
       const items = [];
       evs.filter((e) => !/^Prévu :/.test(e.t || '')).forEach((e) => {
         const timed = e.s !== undefined && e.s !== null;
@@ -1656,7 +1679,7 @@ class Component extends DCLogic {
       days: agDays, isDay: agMode === 'day', isThree: agMode === 'three', isWeek: agMode === 'week', notNow: !!(s.agOff || 0),
       title: agMode === 'day' ? (d0.isToday ? 'Aujourd’hui' : WD[titleD.getDay()].replace('.', '') + ' ' + titleD.getDate() + ' ' + MONTHS[titleD.getMonth()]) : (agMode === 'week' ? 'Semaine du ' + titleD.getDate() + ' ' + MONTHS[titleD.getMonth()] : 'Agenda'),
       d0: { items: d0.items, tasks: d0.tasks, hasTasks: d0.tasks.length > 0, empty: !d0.items.length, tasksLabel: 'Planning du jour · ' + hLabel(d0.tasks.reduce((a, x) => a + x.hh, 0)) },
-      modes: [['day', 'Jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + (agMode === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ agMode: o[0], agOff: 0 }) })),
+      modes: [['day', 'Jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + (agMode === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ [agKey]: o[0], agOff: 0 }) })),
       prev: () => this.setState({ agOff: (this.state.agOff || 0) - 1 }), next: () => this.setState({ agOff: (this.state.agOff || 0) + 1 }), today: () => this.setState({ agOff: 0 })
     };
     // ---------- Export pour Claude
@@ -1809,6 +1832,7 @@ class Component extends DCLogic {
       removeLock: () => this.setState({ appLock: null, lockSetOpen: false, toast: 'Code de verrouillage supprimé.' }),
       syncLabel: (() => { const i = window.superamaSync ? window.superamaSync.info() : { email: '', status: 'off' }; if (!i.email) return 'Synchro : hors connexion'; return 'Synchro ' + ({ ok: '✓', sending: '…', offline: '(hors ligne)', error: '(erreur, nouvel essai)' }[i.status] || '') + ' · ' + i.email; })(),
       signOut: () => { if (window.superamaSync) window.superamaSync.signOut(); },
+      forceSync: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Synchronisation…' }); window.superamaSync.force().then((m) => this.setState({ toast: m })); },
       tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
       tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),
       bSante: bSante, bLoad: bLoad, loadNote: loadNote, bSleepShown: s.sleepAll ? bSleep : bSleep.slice(0, 5), noSleep: bSleep.length === 0, sleepMore: bSleep.length > 5, sleepMoreLabel: s.sleepAll ? 'Voir moins' : 'Voir les ' + bSleep.length + ' projets', toggleSleepAll: () => this.setState({ sleepAll: !this.state.sleepAll }), bFrise: bFrise, bCoffre: bCoffre, bCoffreOn: bCoffreOn,
@@ -1884,8 +1908,8 @@ class Component extends DCLogic {
       toggleRules: () => this.setState({ rulesOpen: !this.state.rulesOpen }), rulesOpen: s.rulesOpen, rulesBtn: s.rulesOpen ? 'Fermer les réglages du partage' : 'Réglages du calendrier partagé',
       ruleToggles: ruleToggles, amasShare: amasShare,
       monthLabel: MONTHS[mM].charAt(0).toUpperCase() + MONTHS[mM].slice(1) + ' ' + mY,
-      monthPrev: () => this.setState({ monthOff: Math.max(0, this.state.monthOff - 1) }),
-      monthNext: () => this.setState({ monthOff: Math.min(2, this.state.monthOff + 1) }),
+      monthPrev: () => this.setState({ monthOff: (this.state.monthOff || 0) - 1 }),
+      monthNext: () => this.setState({ monthOff: (this.state.monthOff || 0) + 1 }),
       weekHeads: weekHeads, monthCells: monthCells, weekLabel: weekLabel, weekCols: weekCols, hours: hours,
       weekPrev: () => this.setState({ weekStart: addDays(this.state.weekStart || WEEK_START, -7) }),
       weekNext: () => this.setState({ weekStart: addDays(this.state.weekStart || WEEK_START, 7) }),
