@@ -3,7 +3,7 @@
 
 const superHash = (code, salt) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)).then((buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 class Component extends DCLogic {
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -73,6 +73,11 @@ class Component extends DCLogic {
       }
     } catch (e) {}
     this.state = init;
+    // une question mise en attente réapparaît d'elle-même à l'heure prévue (vérifié chaque minute et au retour dans l'app)
+    try {
+      const wake = () => { const sn = this.state.snooze || {}; const n = Date.now(); if (Object.values(sn).some((v) => v <= n && v > (this._snoozeSeen || 0))) this.setState({ snoozeTick: n }); this._snoozeSeen = n; };
+      setInterval(wake, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    } catch (e) {}
     try { let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => this.setState({ wideTick: window.innerWidth >= 1000 }), 150); }); } catch (e) {}
     // Verrouillage : l'app démarre verrouillée si un code est défini, et se reverrouille après 2 minutes en arrière-plan
     this.state.locked = !!(this.state.appLock && this.state.appLock.hash);
@@ -500,6 +505,17 @@ class Component extends DCLogic {
     const ans = s.ans;
     const qOpt = (l, fn, on) => ({ l: l, style: chip(!!on), pick: fn });
     const setAns = (k) => this.setState({ ans: Object.assign({}, this.state.ans, { [k]: true }) });
+    // « Rappeler dans 1 h / 4 h » : la question quitte la boîte aux lettres et revient à l'heure dite
+    const NOW_MS = Date.now();
+    const snoozed = (k) => ((s.snooze || {})[k] || 0) > NOW_MS;
+    const snooze = (k, h) => {
+      const until = Date.now() + h * 3600000, keep = {};
+      Object.entries(this.state.snooze || {}).forEach(([kk, v]) => { if (v > Date.now()) keep[kk] = v; });
+      keep[k] = until;
+      const d = new Date(until);
+      this.setState({ snooze: keep, toast: 'Je te le redemande ' + (d.toDateString() === new Date().toDateString() ? 'à ' : 'demain à ') + String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0') + '.' });
+    };
+    const later = (k) => [qOpt('Rappeler dans 1 h', () => snooze(k, 1)), qOpt('Rappeler dans 4 h', () => snooze(k, 4))];
     const mailQs = [];
     const q0 = (q, opts) => ({ q: q, opts: opts, hasSub: false, sub: [], hasInput: false, inputVal: '', onInput: () => {}, hasFollow: false, followVal: '', onFollow: () => {}, followWhen: [], followWhere: '' });
     if ((!s.coffre.lastCheck || diff(TODAY) - diff(s.coffre.lastCheck) >= 7) && !ans['cf-' + TODAY]) {
@@ -526,20 +542,20 @@ class Component extends DCLogic {
     });
     (s.habits || []).forEach((h) => {
       const k = 'hab-' + h.id + '-' + TODAY;
-      if (((s.habitLog || {})[h.id] || []).indexOf(TODAY) >= 0 || ans[k]) return;
+      if (((s.habitLog || {})[h.id] || []).indexOf(TODAY) >= 0 || ans[k] || snoozed(k)) return;
       mailQs.push(q0('As-tu fait « ' + h.name + ' » aujourd’hui ?', [
         qOpt('Oui', () => { toggleHabit(h.id, TODAY); setAns(k); }),
         qOpt('Pas aujourd’hui', () => setAns(k))
-      ]));
+      ].concat(later(k))));
     });
-    all.filter((t) => t.due && t.dueMode !== 'after' && t.due <= TODAY && !t.isDone && !ans['d-' + t.id]).forEach((t) => {
+    all.filter((t) => t.due && t.dueMode !== 'after' && t.due <= TODAY && !t.isDone && !ans['d-' + t.id] && !snoozed('d-' + t.id)).forEach((t) => {
       const fk = 'fu-' + t.id, fOpen = s.followOpen === t.id;
       const q = q0('As-tu eu le temps de faire : « ' + t.t + ' » ?', [
         qOpt('Oui', () => { toggleDone(t.id); setAns('d-' + t.id); }),
         qOpt('Oui, nouvelle tâche associée', () => this.setState({ followOpen: fOpen ? null : t.id }), fOpen),
         qOpt('Pas encore', () => setAns('d-' + t.id)),
         qOpt('Reporter à demain', () => { this.setEdit(t.id, { due: addDays(TODAY, 1) }); setAns('d-' + t.id); })
-      ]);
+      ].concat(later('d-' + t.id)));
       if (fOpen) {
         q.hasFollow = true;
         q.followWhere = (((AM.find((x) => x.id === t.amasId) || {}).name) || '').toUpperCase() + ' › ' + (t.projName || '');
@@ -608,9 +624,9 @@ class Component extends DCLogic {
     });
     // Temps passé sur les tâches en plusieurs fois prévues aujourd'hui ou en priorité
     const todayPlanIds = (plan && todayIdx >= 0 && todayIdx < 7) ? plan.days[todayIdx].map((pid) => String(pid).split('#')[0]) : [];
-    all.filter((t) => !t.isDone && sessOf(t) && (todayPlanIds.indexOf(t.id) >= 0 || prioIds.indexOf(t.id) >= 0) && !ans['l-' + t.id + '-' + TODAY]).forEach((t) => {
+    all.filter((t) => !t.isDone && sessOf(t) && (todayPlanIds.indexOf(t.id) >= 0 || prioIds.indexOf(t.id) >= 0) && !ans['l-' + t.id + '-' + TODAY] && !snoozed('l-' + t.id + '-' + TODAY)).forEach((t) => {
       const k = 'l-' + t.id + '-' + TODAY;
-      mailQs.push(q0('Combien de temps as-tu passé sur « ' + t.t + ' » aujourd’hui ? (' + hTxt(sessOf(t).spent) + ' sur ' + hTxt(t.est) + ' jusqu’ici)', [['Rien', 0], ['30 min', 0.5], ['1 h', 1], ['2 h', 2], ['3 h', 3]].map((o) => qOpt(o[0], () => { if (o[1] > 0) logTime(t, o[1]); setAns(k); }))));
+      mailQs.push(q0('Combien de temps as-tu passé sur « ' + t.t + ' » aujourd’hui ? (' + hTxt(sessOf(t).spent) + ' sur ' + hTxt(t.est) + ' jusqu’ici)', [['Rien', 0], ['30 min', 0.5], ['1 h', 1], ['2 h', 2], ['3 h', 3]].map((o) => qOpt(o[0], () => { if (o[1] > 0) logTime(t, o[1]); setAns(k); })).concat(later(k))));
     });
     // Durée manquante (2 tâches max à la fois)
     all.filter((t) => !t.isDone && !t.blocked && (t.type === 'T' || t.type === 'S') && (t.est === undefined || t.est === null) && !ans['e-' + t.id]).slice(0, 2).forEach((t) => {
