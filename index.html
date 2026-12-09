@@ -595,6 +595,25 @@ input,textarea{font-size:16px}
 
 <!-- ============ AMAS : liste ============ -->
 <sc-if value="{{isAmasList}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative">
+<input type="text" enterkeyhint="search" autocomplete="off" value="{{amasSearch}}" onChange="{{onAmasSearch}}" aria-label="Rechercher une tâche" placeholder="🔍  Rechercher une tâche…" style="width: 100%; box-sizing: border-box; min-height: 48px; font-size: 16px; padding: 10px 44px 10px 14px; border-radius: 14px; border: 1.5px solid #d3d6e1; background: #ffffff; color: #1d1d2b">
+<sc-if value="{{hasSearchQuery}}" hint-placeholder-val="{{ false }}"><button onClick="{{clearAmasSearch}}" aria-label="Effacer la recherche" style="position: absolute; right: 6px; top: 6px; width: 36px; height: 36px; border: none; border-radius: 999px; background: #eef0f5; color: #3b3f52; font-size: 16px; font-weight: 800">✕</button></sc-if>
+</div>
+<sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 13px; font-weight: 700; color: #4a4e63">{{searchSummary}}</span>
+<sc-if value="{{searchNone}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #5f6377">Aucune tâche ne correspond. Essaie un autre mot.</span></sc-if>
+<sc-for list="{{searchGroups}}" as="g" hint-placeholder-count="2">
+<section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<button onClick="{{g.open}}" style="border: none; background: none; padding: 2px 2px 4px; text-align: left; font-size: 12px; font-weight: 800; letter-spacing: 0.3px; color: #247A1D">{{g.label}} ›</button>
+<sc-for list="{{g.items}}" as="x" hint-placeholder-count="2">
+<button onClick="{{x.open}}" style="{{x.rowStyle}}"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700; color: #1d1d2b; line-height: 1.3">{{x.t}}</span><span style="font-size: 12px; color: #5f6377">{{x.sub}}</span></span><span style="{{x.typeStyle}}">{{x.type}}</span></button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{notSearching}}" hint-placeholder-val="{{ true }}">
 <div class="sup-cards" style="display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{amasCards}}" as="a" hint-placeholder-count="6">
 <button onClick="{{a.open}}" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; text-align: left; width: 100%">
@@ -615,6 +634,7 @@ input,textarea{font-size:16px}
 </button>
 </sc-for>
 </div>
+</sc-if>
 </sc-if>
 
 <!-- ============ AMAS : détail ============ -->
@@ -2057,6 +2077,15 @@ input,textarea{font-size:16px}
 <textarea id="sh-note" value="{{sh.note}}" onChange="{{sh.onNote}}" rows="3" placeholder="Ce qu’il faut savoir pour faire cette tâche…" style="font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b; resize: vertical"></textarea>
 </div>
 
+<div style="{{secDivider}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="{{secTitle}}">Ajouter au planning en urgence</span>
+<div style="display: flex; gap: 6px">
+<button onClick="{{sh.urgToday}}" style="{{sh.urgTodayStyle}}">Aujourd’hui</button>
+<button onClick="{{sh.urgTomorrow}}" style="{{sh.urgTomorrowStyle}}">Demain</button>
+</div>
+<span style="font-size: 12px; color: #5f6377">{{sh.urgWhere}} Si elle était prévue un autre jour, elle y est retirée (pour une tâche en plusieurs fois, un seul bloc est déplacé).</span>
+</div>
 <div style="{{secDivider}}"></div>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="{{secTitle}}">Durée estimée</span>

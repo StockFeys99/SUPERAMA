@@ -3,7 +3,7 @@
 
 const superHash = (code, salt) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)).then((buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 class Component extends DCLogic {
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -354,6 +354,34 @@ class Component extends DCLogic {
       const h = isBlock ? parseFloat(parts[1]) : estNum(t);
       return { pid: pid, t: t, k: isBlock ? 1 : 0, h: h, title: t.t + (isBlock ? ' · bloc de ' + hTxt(h) : '') };
     };
+    // « Ajouter au planning en urgence » : place la tâche aujourd'hui ou demain, en la retirant du jour où elle était (pas de doublon)
+    const planDayOf = (id) => {
+      if (s.plan && (s.plan.week || WEEK0) === WEEK0) for (let i = 0; i < 7; i++) if ((s.plan.days[i] || []).some((pid) => String(pid).split('#')[0] === id)) return addDays(WEEK0, i);
+      const u = Object.keys(s.urgent || {}).find((d) => (s.urgent[d] || []).indexOf(id) >= 0);
+      return u || null;
+    };
+    const urgentTo = (id, iso) => {
+      const st = this.state, idx = diff(iso) - diff(WEEK0);
+      const urg = {};
+      Object.entries(st.urgent || {}).forEach(([d, ids]) => { if (d >= TODAY) { const left = ids.filter((x) => x !== id); if (left.length) urg[d] = left; } });
+      const patch = {};
+      if (st.plan && (st.plan.week || WEEK0) === WEEK0 && idx >= 0 && idx < 7) {
+        const p = JSON.parse(JSON.stringify(st.plan));
+        const mine = (pid) => String(pid).split('#')[0] === id;
+        let pid = null;
+        p.days.forEach((d, i) => { if (pid === null && i !== idx) { const f = d.find(mine); if (f !== undefined) pid = f; } });
+        if (pid === null) { const f = (p.over || []).find(mine); if (f !== undefined) pid = f; }
+        const already = (p.days[idx] || []).some(mine);
+        if (pid !== null) { p.days = p.days.map((d) => d.filter((x) => x !== pid)); p.over = (p.over || []).filter((x) => x !== pid); }
+        if (!already || pid !== null) p.days[idx].push(pid !== null ? pid : id);
+        patch.plan = p;
+      } else {
+        urg[iso] = (urg[iso] || []).concat([id]);
+      }
+      patch.urgent = urg;
+      patch.toast = 'Ajoutée au planning ' + (iso === TODAY ? 'd’aujourd’hui' : 'de demain') + '.';
+      this.setState(patch);
+    };
     const buildPlan = () => {
       const caps = this.state.shifts.map((sh) => (!sh ? 0 : (sh.repos ? 6 : 3)));
       const used = caps.map(() => 0);
@@ -478,6 +506,7 @@ class Component extends DCLogic {
     const todayIdx = diff(TODAY) - diff(WEEK0);
     const prevuIdsArr = all.filter((t) => t.due === TODAY && !t.isDone).map((t) => t.id);
     if (plan && todayIdx >= 0 && todayIdx < 7) plan.days[todayIdx].forEach((pid) => { const id = String(pid).split('#')[0]; if (prevuIdsArr.indexOf(id) < 0) prevuIdsArr.push(id); });
+    ((s.urgent || {})[TODAY] || []).forEach((id) => { if (prevuIdsArr.indexOf(id) < 0) prevuIdsArr.push(id); });
     const prevu = prevuIdsArr.map((id) => byId[id]).filter((t) => !!t && !t.isDone && wf(t));
 
     // Suggestions de relance (à réécrire soi-même)
@@ -653,6 +682,31 @@ class Component extends DCLogic {
     });
     const curA = AM.find((a) => a.id === s.amasId) || null;
     const curP = curA ? (curA.projects.find((p) => p.id === s.projId) || null) : null;
+    // Recherche dans les Amas : tous les mots tapés doivent se retrouver (titre, notes, projet, Amas), sans tenir compte des accents
+    const normS = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const sq = normS(s.amasSearch).trim(), sWords = sq.split(/\s+/).filter(Boolean);
+    let searchGroups = [], searchCount = 0;
+    if (sq.length >= 2) {
+      const hits = [];
+      AM.forEach((a) => a.projects.forEach((p) => all.filter((t) => t.amasId === a.id && t.projId === p.id).forEach((t) => {
+        const hay = normS([t.t, t.note, p.name, a.name].join(' '));
+        if (sWords.every((w) => hay.indexOf(w) >= 0)) hits.push({ t: t, a: a, p: p, inTitle: sWords.every((w) => normS(t.t).indexOf(w) >= 0) });
+      })));
+      hits.sort((x, y) => (x.t.isDone - y.t.isDone) || (y.inTitle - x.inTitle));
+      searchCount = hits.length;
+      const gm = {};
+      hits.slice(0, 40).forEach((h) => {
+        const key = h.a.id + '|' + h.p.id;
+        if (!gm[key]) { gm[key] = { label: h.a.name.toUpperCase() + ' › ' + h.p.name, open: () => this.setState({ tab: 'amas', amasId: h.a.id, projId: h.p.id, amasSearch: '' }), items: [] }; searchGroups.push(gm[key]); }
+        const ty = TYPES[h.t.type] || TYPES.T;
+        gm[key].items.push({
+          t: h.t.t, type: ty.label, typeStyle: pill(ty.bg, ty.fg),
+          sub: h.t.isDone ? 'Faite' : (h.t.due ? 'Échéance : ' + fmt(h.t.due) : 'Sans date'),
+          rowStyle: 'display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border: none; border-radius: 10px; text-align: left; background: #f6f7fb; opacity: ' + (h.t.isDone ? 0.55 : 1),
+          open: () => this.setState({ tab: 'amas', amasId: h.a.id, projId: h.p.id, sheet: h.t.id, sheetAmas: null, pre: '', amasSearch: '' })
+        });
+      });
+    }
     const projCards = curA ? curA.projects.map((p) => {
       const ts = p.tasks.map((t) => byId[t.id]).filter((t) => !!t);
       const cnt = p.kind === 'liste' ? ts : ts.filter(countable);
@@ -809,6 +863,9 @@ class Component extends DCLogic {
         onNote: (ev) => this.setEdit(id, { note: ev.target.value }),
         onDue: (ev) => this.setEdit(id, { due: ev.target.value }),
         clearDue: () => this.setEdit(id, { due: '' }),
+        urgWhere: (() => { const d = planDayOf(id); return d ? 'Au planning : ' + (d === TODAY ? 'aujourd’hui' : (d === addDays(TODAY, 1) ? 'demain' : fmt(d))) + '.' : 'Pas encore dans le planning de la semaine.'; })(),
+        urgTodayStyle: chip(planDayOf(id) === TODAY), urgTomorrowStyle: chip(planDayOf(id) === addDays(TODAY, 1)),
+        urgToday: () => urgentTo(id, TODAY), urgTomorrow: () => urgentTo(id, addDays(TODAY, 1)),
         estChips: ESTS.map((h) => ({ l: estTxt(h), style: chip(sheetTask.est === h), pick: () => this.setEdit(id, { est: h }) })),
         canSplit: typeof sheetTask.est === 'number' && sheetTask.est >= 1,
         splitChips: [['Oui, en plusieurs fois', true], ['Non, d’une traite', false]].map((o) => ({ l: o[0], style: chip(sheetTask.multi === o[1], '#1f4f99'), pick: () => this.setEdit(id, { multi: o[1] }) })),
@@ -1670,6 +1727,7 @@ class Component extends DCLogic {
           tasks.push({ t: e.title, h: hLabel(e.h || 0.5), hh: e.h || 0.5, open: () => this.setState({ sheet: e.t.id, sheetAmas: null, pre: '' }) });
         });
       }
+      ((s.urgent || {})[iso] || []).forEach((uid) => { const e = entry(uid); if (e && !e.t.isDone && !tasks.some((x) => x.id === uid)) tasks.push({ id: uid, t: e.title, h: hLabel(e.h || 0.5), hh: e.h || 0.5, open: () => this.setState({ sheet: uid, sheetAmas: null, pre: '' }) }); });
       // barre de la journée (semaine) : 8h → 24h
       const segs = items.filter((x) => x.timed).map((x) => { const a = Math.max(8, x.s), b = Math.min(24, x.e || x.s + 1); if (b <= a) return null; return { style: 'position: absolute; top: 0; bottom: 0; left: ' + ((a - 8) / 16 * 100) + '%; width: ' + ((b - a) / 16 * 100) + '%; background: ' + (x.work ? '#5f6377' : '#e07a2e') + '; display: block' }; }).filter(Boolean);
       const work = items.filter((x) => x.work && x.timed);
@@ -1883,6 +1941,10 @@ class Component extends DCLogic {
       },
       closePlan: () => (this.state.plan && this.state.plan.accepted ? this.setState({ planHidden: true }) : this.setState({ plan: null })),
       toast: s.toast, hasToast: !!s.toast,
+      amasSearch: s.amasSearch || '', onAmasSearch: (ev) => this.setState({ amasSearch: ev.target.value }), clearAmasSearch: () => this.setState({ amasSearch: '' }),
+      isSearching: sq.length >= 2, hasSearchQuery: !!sq, searchGroups: searchGroups, searchNone: sq.length >= 2 && searchCount === 0,
+      searchSummary: searchCount ? searchCount + ' tâche' + (searchCount > 1 ? 's' : '') + ' trouvée' + (searchCount > 1 ? 's' : '') + (searchCount > 40 ? ' (40 premières affichées)' : '') : '',
+      notSearching: sq.length < 2,
       amasCards: amasCards, projCards: projCards, proj: proj, projTasks: projTasks,
       curAmasUpper: curA ? curA.name.toUpperCase() : '',
       newProjName: s.newProjName, onNewProj: (e) => this.setState({ newProjName: e.target.value }), createProjHere: createProjHere,
