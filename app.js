@@ -1795,7 +1795,7 @@ class Component extends DCLogic {
     const notifPlan = [];
     try {
       const at = (iso, h) => { const d = toD(iso); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.toISOString(); };
-      const nowMs = Date.now(), horizon = 8;
+      const nowMs = Date.now(), horizon = 31; // un mois d'avance : les notifications continuent même sans ouvrir l'app
       const push = (k, iso, h, title, body) => { const a2 = at(iso, h); if (Date.parse(a2) > nowMs - 3 * 3600000) notifPlan.push({ k: k, at: a2, title: title, body: body }); };
       const list = (arr, n) => arr.slice(0, n).join(', ') + (arr.length > n ? ' (+' + (arr.length - n) + ')' : '');
       const dayLbl = (iso) => WD[toD(iso).getDay()].replace('.', '') + ' ' + fmt(iso).replace(/^\S+\s/, '');
@@ -1831,6 +1831,8 @@ class Component extends DCLogic {
       notifPlan.sort((x, y) => (x.at < y.at ? -1 : 1));
     } catch (e) { /* le programme ne doit jamais bloquer l'affichage */ }
     const npJson = JSON.stringify(notifPlan);
+    // pastille sur l'icône de l'écran d'accueil = nombre de questions dans la boîte aux lettres
+    try { if (navigator.setAppBadge) { const nb = mailQs.length; if (nb !== this._badge) { this._badge = nb; (nb ? navigator.setAppBadge(nb) : navigator.clearAppBadge()).catch(() => {}); } } } catch (e) {}
     if (npJson !== JSON.stringify(s.notifPlan || [])) setTimeout(() => { if (JSON.stringify(this.state.notifPlan || []) !== npJson) this.setState({ notifPlan: JSON.parse(npJson) }); }, 0);
     // ---------- Export pour Claude
     const exportLines = [];
