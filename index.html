@@ -955,6 +955,30 @@ input,textarea{font-size:16px}
 </div>
 </div>
 <div style="font-size: 13px; color: #5f6377; line-height: 1.4; margin-top: -6px">{{calHint}}</div>
+<section style="background: #ffffff; border: 1px solid #f3c6d6; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{hasGf}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{gfToggle}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; border: none; background: none; padding: 0; text-align: left">
+<span style="width: 12px; height: 12px; border-radius: 999px; background: #d6457a; flex-shrink: 0"></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 800; color: #1d1d2b">Calendrier de {{gfName}}</span><span style="font-size: 12px; color: #5f6377">{{gfInfo}}</span></span>
+<span style="{{gfSwitch}}"><span style="{{gfKnob}}"></span></span>
+</button>
+<div style="display: flex; gap: 6px"><button onClick="{{gfRefresh}}" style="{{btnSecondary}}">Actualiser</button><button onClick="{{gfOpenSet}}" style="{{btnSecondary}}">Réglages</button></div>
+<span style="font-size: 12px; color: #5f6377; line-height: 1.4">Touche un de ses événements pour le garder toujours visible (📌), même quand son calendrier est masqué.</span>
+</sc-if>
+<sc-if value="{{noGf}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 14px; font-weight: 800; color: #1d1d2b">Calendrier de ta copine</span>
+<span style="font-size: 13px; color: #4a4e63; line-height: 1.45">Sur son iPhone : app Calendrier › Calendriers › (i) à côté du calendrier › active « Calendrier public » › « Partager le lien ». Colle ce lien ici.</span>
+<button onClick="{{gfOpenSet}}" style="{{btnSecondary}}">Ajouter son calendrier</button>
+</sc-if>
+<sc-if value="{{gfSetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #f1f2f6; padding-top: 10px">
+<input type="text" value="{{gfNameDraft}}" onChange="{{onGfName}}" aria-label="Prénom" placeholder="Son prénom (affiché devant ses événements)" style="min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">
+<textarea onChange="{{onGfUrl}}" aria-label="Lien du calendrier" placeholder="webcal://p…-caldav.icloud.com/published/…" style="min-height: 70px; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b">{{gfUrlDraft}}</textarea>
+<div style="display: flex; gap: 6px"><button onClick="{{gfSave}}" style="{{btnPrimary}}">Enregistrer</button><sc-if value="{{hasGf}}" hint-placeholder-val="{{ false }}"><button onClick="{{gfRemove}}" style="min-height: 44px; padding: 8px 12px; border: 1.5px solid #e8b8cb; border-radius: 12px; background: #ffffff; color: #a3184a; font-size: 14px; font-weight: 700">Retirer</button></sc-if></div>
+<span style="font-size: 12px; color: #5f6377; line-height: 1.4">Ses événements restent sur cet appareil ; seuls ceux que tu épingles sont synchronisés avec ton compte.</span>
+</div>
+</sc-if>
+</section>
 <div style="display: flex; gap: 8px">
 <button onClick="{{addEvent}}" style="flex: 1; min-height: 46px; border-radius: 12px; border: none; background: #c2570c; color: #ffffff; font-size: 15px; font-weight: 800">+ Événement</button>
 <button onClick="{{toggleRules}}" style="{{btnSecondary}}">{{rulesBtn}}</button>
@@ -1072,7 +1096,7 @@ input,textarea{font-size:16px}
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center">
 <sc-if value="{{day.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Rien de prévu</span></sc-if>
 <sc-for list="{{day.events}}" as="ev" hint-placeholder-count="1">
-<div style="{{ev.style}}">{{ev.t}}</div>
+<button onClick="{{ev.open}}" style="{{ev.style}}">{{ev.t}}</button>
 </sc-for>
 </div>
 </div>
@@ -1776,6 +1800,9 @@ input,textarea{font-size:16px}
 <button onClick="{{openBackup}}" style="{{menuItem}}">Sauvegarde & transfert</button>
 <div style="font-size: 12px; color: #5f6377; padding: 8px 12px 0">{{syncLabel}}</div>
 <button onClick="{{forceSync}}" style="{{menuItem}}">Forcer la synchronisation</button>
+<button onClick="{{pushToggle}}" style="{{menuItem}}">{{pushLabel}}</button>
+<sc-if value="{{pushOn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5f6377; padding: 0 12px">Touche la ligne ci-dessus pour recevoir une notification de test.</span>
+<button onClick="{{pushOff}}" style="{{menuItem}}">Désactiver les notifications sur cet appareil</button></sc-if>
 <button onClick="{{signOut}}" style="{{menuItem}}">Se déconnecter</button>
 <button onClick="{{resetAll}}" style="{{menuItemDanger}}">Réinitialiser la maquette</button>
 <button onClick="{{toggleLogoMenu}}" style="{{menuItem}}">Fermer</button>
@@ -2220,6 +2247,17 @@ input,textarea{font-size:16px}
 </sc-if>
 
 
+<sc-if value="{{gfSelOpen}}" hint-placeholder-val="{{ false }}">
+<div onClick="{{gfSelClose}}" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.45); z-index: 30"></div>
+<div class="sup-sheet" role="dialog" aria-label="Événement de son calendrier" style="position: absolute; left: 12px; right: 12px; bottom: 24px; z-index: 31; background: #ffffff; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 800; color: #a3184a; text-transform: uppercase; letter-spacing: 0.4px">Calendrier de {{gfName}}</span>
+<span style="font-size: 18px; font-weight: 800; color: #1d1d2b">{{gfSelInfo.t}}</span>
+<span style="font-size: 14px; color: #4a4e63">{{gfSelInfo.when}}</span>
+<span style="font-size: 13px; color: #5f6377">{{gfSelInfo.place}}</span>
+<button onClick="{{gfSelInfo.pin}}" style="{{gfSelInfo.pinStyle}}">{{gfSelInfo.pinLabel}}</button>
+<button onClick="{{gfSelClose}}" style="{{btnSecondary}}">Fermer</button>
+</div>
+</sc-if>
 <!-- ============ VERROUILLAGE ============ -->
 <sc-if value="{{lockSetOpen}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20,20,35,0.5); z-index: 30; padding: 40px 16px">
@@ -2258,6 +2296,7 @@ input,textarea{font-size:16px}
 <div id="app"></div>
 <script src="preact.min.js"></script>
 <script src="runtime.js"></script>
+<script src="ics.js"></script>
 <script src="app.js"></script>
 <script src="vendor-supabase.js"></script>
 <script src="sync.js"></script>

@@ -162,6 +162,53 @@
     info: function () { return { email: S.user ? S.user.email : '', status: S.status }; },
     signOut: function () { if (!sb) return; sb.auth.signOut().finally(function () { try { localStorage.removeItem(LS_META); } catch (e) {} location.reload(); }); },
     pullNow: pull,
+    fetchIcs: function (url) {
+      if (!S.user) return Promise.resolve({ error: 'connecte-toi d’abord' });
+      if (!navigator.onLine) return Promise.resolve({ error: 'pas de réseau' });
+      return sb.functions.invoke('superama-notify', { body: { action: 'ics', url: url } }).then(function (r) {
+        if (r.error) { return (r.error.context && r.error.context.json ? r.error.context.json() : Promise.resolve({})).then(function (j) { return { error: (j && j.error) || 'lecture impossible' }; }).catch(function () { return { error: 'lecture impossible' }; }); }
+        return r.data && r.data.text ? { text: r.data.text } : { error: (r.data && r.data.error) || 'réponse vide' };
+      }).catch(function () { return { error: 'lecture impossible' }; });
+    },
+    // ---------- notifications push
+    pushState: function () {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return Promise.resolve('unsupported');
+      if (Notification.permission === 'denied') return Promise.resolve('denied');
+      return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) { return sub ? 'on' : 'off'; }).catch(function () { return 'off'; });
+    },
+    pushEnable: function () {
+      if (!S.user) return Promise.resolve('Connecte-toi d’abord à ton compte.');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve('Sur iPhone, ouvre Superama depuis son icône sur l’écran d’accueil (pas depuis Safari) pour activer les notifications.');
+      var b64 = function (str) { var pad = '='.repeat((4 - str.length % 4) % 4); var raw = atob((str + pad).replace(/-/g, '+').replace(/_/g, '/')); var out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; };
+      // la demande d'autorisation doit partir tout de suite après le toucher (règle d'iOS)
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== 'granted') return 'Notifications refusées. Pour les réactiver : Réglages › Notifications › Superama.';
+        return sb.functions.invoke('superama-notify', { body: { action: 'vapid' } }).then(function (r) {
+          if (r.error || !r.data || !r.data.publicKey) throw new Error('clé');
+          return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription().then(function (old) { return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(r.data.publicKey) }); }); });
+        }).then(function (sub) {
+          var j = sub.toJSON();
+          return sb.from('superama_push').upsert({ endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth, device: device });
+        }).then(function (r) {
+          if (r && r.error) throw r.error;
+          return 'Notifications activées ✓';
+        });
+      }).catch(function () { return 'Activation impossible pour le moment. Réessaie avec du réseau.'; });
+    },
+    pushTest: function () {
+      if (!S.user) return Promise.resolve('Connecte-toi d’abord.');
+      return sb.functions.invoke('superama-notify', { body: { action: 'test' } }).then(function (r) {
+        if (r.error) return 'Le test n’a pas pu partir.';
+        return r.data && r.data.sent ? 'Notification de test envoyée.' : 'Aucun appareil abonné : active d’abord les notifications.';
+      }).catch(function () { return 'Le test n’a pas pu partir.'; });
+    },
+    pushDisable: function () {
+      return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (!sub) return 'Notifications déjà désactivées.';
+        var ep = sub.endpoint;
+        return sub.unsubscribe().then(function () { return sb.from('superama_push').delete().eq('endpoint', ep); }).then(function () { return 'Notifications désactivées sur cet appareil.'; });
+      }).catch(function () { return 'Désactivation impossible pour le moment.'; });
+    },
     force: function () {
       if (!S.user) return Promise.resolve('Pas connecté : reconnecte-toi pour synchroniser.');
       if (!navigator.onLine) return Promise.resolve('Pas de réseau pour l’instant : tes modifs partiront toutes seules au retour du réseau.');

@@ -3,7 +3,22 @@
 
 const superHash = (code, salt) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)).then((buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, '0')).join(''));
 class Component extends DCLogic {
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent'];
+  gfRefresh(force) {
+    const cal = this.state.gfCal;
+    if (!cal || !cal.url || !window.superamaSync || !window.SuperamaICS) return;
+    if (!force && this.gfCache && this.gfCache.url === cal.url && Date.now() - this.gfCache.at < 30 * 60000) return;
+    if (force) this.setState({ toast: 'Actualisation du calendrier…' });
+    window.superamaSync.fetchIcs(cal.url).then((r) => {
+      if (r.error) { if (force) this.setState({ toast: 'Calendrier : ' + r.error }); return; }
+      const d0 = new Date(); d0.setDate(d0.getDate() - 45); const d1 = new Date(); d1.setDate(d1.getDate() + 200);
+      const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const events = window.SuperamaICS.parse(r.text, iso(d0), iso(d1));
+      this.gfCache = { url: cal.url, at: Date.now(), events: events };
+      try { localStorage.setItem('superama-gf-cache', JSON.stringify(this.gfCache)); } catch (e) {}
+      this.setState({ gfTick: Date.now(), toast: force ? events.length + ' événements récupérés.' : this.state.toast });
+    });
+  }
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -73,6 +88,13 @@ class Component extends DCLogic {
       }
     } catch (e) {}
     this.state = init;
+    try { setTimeout(() => { if (window.superamaSync) window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ pushTick: Date.now() }); }); }, 1500); } catch (e) {}
+    // calendrier de sa copine : cache local (jamais envoyé en ligne), actualisé à l'ouverture et toutes les 30 min
+    try { this.gfCache = JSON.parse(localStorage.getItem('superama-gf-cache') || 'null'); } catch (e) { this.gfCache = null; }
+    try {
+      setTimeout(() => this.gfRefresh(false), 2500);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.gfRefresh(false); });
+    } catch (e) {}
     // une question mise en attente réapparaît d'elle-même à l'heure prévue (vérifié chaque minute et au retour dans l'app)
     try {
       const wake = () => { const sn = this.state.snooze || {}; const n = Date.now(); if (Object.values(sn).some((v) => v <= n && v > (this._snoozeSeen || 0))) this.setState({ snoozeTick: n }); this._snoozeSeen = n; };
@@ -537,14 +559,15 @@ class Component extends DCLogic {
     // « Rappeler dans 1 h / 4 h » : la question quitte la boîte aux lettres et revient à l'heure dite
     const NOW_MS = Date.now();
     const snoozed = (k) => ((s.snooze || {})[k] || 0) > NOW_MS;
-    const snooze = (k, h) => {
+    const snooze = (k, h, txt) => {
       const until = Date.now() + h * 3600000, keep = {};
       Object.entries(this.state.snooze || {}).forEach(([kk, v]) => { if (v > Date.now()) keep[kk] = v; });
       keep[k] = until;
+      const txts = {}; Object.keys(keep).forEach((kk) => { const old = (this.state.snoozeTxt || {})[kk]; if (old) txts[kk] = old; }); if (txt) txts[k] = txt;
       const d = new Date(until);
-      this.setState({ snooze: keep, toast: 'Je te le redemande ' + (d.toDateString() === new Date().toDateString() ? 'à ' : 'demain à ') + String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0') + '.' });
+      this.setState({ snooze: keep, snoozeTxt: txts, toast: 'Je te le redemande ' + (d.toDateString() === new Date().toDateString() ? 'à ' : 'demain à ') + String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0') + '.' });
     };
-    const later = (k) => [qOpt('Rappeler dans 1 h', () => snooze(k, 1)), qOpt('Rappeler dans 4 h', () => snooze(k, 4))];
+    const later = (k, txt) => [qOpt('Rappeler dans 1 h', () => snooze(k, 1, txt)), qOpt('Rappeler dans 4 h', () => snooze(k, 4, txt))];
     const mailQs = [];
     const q0 = (q, opts) => ({ q: q, opts: opts, hasSub: false, sub: [], hasInput: false, inputVal: '', onInput: () => {}, hasFollow: false, followVal: '', onFollow: () => {}, followWhen: [], followWhere: '' });
     if ((!s.coffre.lastCheck || diff(TODAY) - diff(s.coffre.lastCheck) >= 7) && !ans['cf-' + TODAY]) {
@@ -575,7 +598,7 @@ class Component extends DCLogic {
       mailQs.push(q0('As-tu fait « ' + h.name + ' » aujourd’hui ?', [
         qOpt('Oui', () => { toggleHabit(h.id, TODAY); setAns(k); }),
         qOpt('Pas aujourd’hui', () => setAns(k))
-      ].concat(later(k))));
+      ].concat(later(k, 'As-tu fait « ' + h.name + ' » aujourd’hui ?'))));
     });
     all.filter((t) => t.due && t.dueMode !== 'after' && t.due <= TODAY && !t.isDone && !ans['d-' + t.id] && !snoozed('d-' + t.id)).forEach((t) => {
       const fk = 'fu-' + t.id, fOpen = s.followOpen === t.id;
@@ -584,7 +607,7 @@ class Component extends DCLogic {
         qOpt('Oui, nouvelle tâche associée', () => this.setState({ followOpen: fOpen ? null : t.id }), fOpen),
         qOpt('Pas encore', () => setAns('d-' + t.id)),
         qOpt('Reporter à demain', () => { this.setEdit(t.id, { due: addDays(TODAY, 1) }); setAns('d-' + t.id); })
-      ].concat(later('d-' + t.id)));
+      ].concat(later('d-' + t.id, 'As-tu eu le temps de faire « ' + t.t + ' » ?')));
       if (fOpen) {
         q.hasFollow = true;
         q.followWhere = (((AM.find((x) => x.id === t.amasId) || {}).name) || '').toUpperCase() + ' › ' + (t.projName || '');
@@ -655,7 +678,7 @@ class Component extends DCLogic {
     const todayPlanIds = (plan && todayIdx >= 0 && todayIdx < 7) ? plan.days[todayIdx].map((pid) => String(pid).split('#')[0]) : [];
     all.filter((t) => !t.isDone && sessOf(t) && (todayPlanIds.indexOf(t.id) >= 0 || prioIds.indexOf(t.id) >= 0) && !ans['l-' + t.id + '-' + TODAY] && !snoozed('l-' + t.id + '-' + TODAY)).forEach((t) => {
       const k = 'l-' + t.id + '-' + TODAY;
-      mailQs.push(q0('Combien de temps as-tu passé sur « ' + t.t + ' » aujourd’hui ? (' + hTxt(sessOf(t).spent) + ' sur ' + hTxt(t.est) + ' jusqu’ici)', [['Rien', 0], ['30 min', 0.5], ['1 h', 1], ['2 h', 2], ['3 h', 3]].map((o) => qOpt(o[0], () => { if (o[1] > 0) logTime(t, o[1]); setAns(k); })).concat(later(k))));
+      mailQs.push(q0('Combien de temps as-tu passé sur « ' + t.t + ' » aujourd’hui ? (' + hTxt(sessOf(t).spent) + ' sur ' + hTxt(t.est) + ' jusqu’ici)', [['Rien', 0], ['30 min', 0.5], ['1 h', 1], ['2 h', 2], ['3 h', 3]].map((o) => qOpt(o[0], () => { if (o[1] > 0) logTime(t, o[1]); setAns(k); })).concat(later(k, 'Combien de temps as-tu passé sur « ' + t.t + ' » aujourd’hui ?'))));
     });
     // Durée manquante (2 tâches max à la fois)
     all.filter((t) => !t.isDone && !t.blocked && (t.type === 'T' || t.type === 'S') && (t.est === undefined || t.est === null) && !ans['e-' + t.id]).slice(0, 2).forEach((t) => {
@@ -1037,6 +1060,17 @@ class Component extends DCLogic {
       dates.forEach((d) => events.push({ date: d, t: ev.t + (ev.place ? ' · ' + ev.place : ''), color: ev.big ? (ev.color || EVC.color) : EVC.color, tint: EVC.tint, bg: ev.big ? (ev.color || EVC.color) : EVC.color, shared: !!ev.shared, s: ev.s === null ? undefined : ev.s, e: ev.s === null ? undefined : (ev.e === null || ev.e === undefined ? Math.min(24, ev.s + 2) : ev.e), endless: ev.e === null || ev.e === undefined, open: () => openEv(ev) }));
     });
     if (s.plan && s.plan.accepted && s.calView !== 'partage') s.plan.days.forEach((ids, i) => ids.forEach((pid) => { if (s.plan.fixed[pid]) return; const e = entry(pid); const d = addDays(WEEK0, i); if (!e || e.t.isDone || e.t.due === d) return; events.push({ date: d, t: 'Prévu : ' + e.title, color: '#1c6316', tint: '#eef7ec', shared: false }); }));
+    // Calendrier de sa copine (lien iCloud public) : masqué par défaut, sauf les événements épinglés, toujours visibles
+    const gfName = ((s.gfCal || {}).name || '').trim() || 'Ma copine';
+    const gfPins = s.gfPins || {};
+    const gfList = (this.gfCache && this.gfCache.events) || [];
+    const gfEv = (g, pinned) => ({ date: g.date, t: (pinned ? '📌 ' : '') + gfName + ' · ' + g.t + (g.place ? ' · ' + g.place : ''), color: '#a3184a', tint: '#fde7ef', bg: '#d6457a', shared: false, gf: true,
+      s: g.allDay ? undefined : g.s, e: g.allDay ? undefined : g.e, open: () => this.setState({ gfSel: g.key }) });
+    if (s.calView !== 'partage' && (s.gfCal || {}).url) {
+      const seen = {};
+      gfList.forEach((g) => { seen[g.key] = true; if (s.gfOn || gfPins[g.key]) events.push(gfEv(g, !!gfPins[g.key])); });
+      Object.keys(gfPins).forEach((k) => { if (!seen[k]) events.push(gfEv(Object.assign({ key: k }, gfPins[k]), true)); });
+    }
     if (s.calView !== 'partage') (s.coffre.ups || []).filter((u) => !u.done && u.date).forEach((u) => events.push({ date: u.date, t: '€ ' + u.label + (u.amount ? ' · ' + u.amount.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : ''), color: '#1f5fbf', tint: '#e8f0fc', shared: false }));
     const tLabel = (e) => (e.s === undefined ? 'Journée' : (e.endless ? 'dès ' + fh(e.s) : fh(e.s) + '–' + fh(e.e)));
     const partage = s.calView === 'partage';
@@ -1100,7 +1134,7 @@ class Component extends DCLogic {
     const nearDays = [];
     for (let i = 0; i <= diff(nearEnd); i++) {
       const iso = addDays(TODAY, i);
-      const evs = evOn(iso).map((e) => ({ t: e.s !== undefined ? e.t + ' · ' + tLabel(e) : e.t, style: e.s !== undefined ? 'font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: ' + (e.bg || '#3b3f52') + '; color: #ffffff' : evStyle(e.color, e.tint) }));
+      const evs = evOn(iso).map((e) => ({ open: e.open || (() => this.setState({ calMode: 'mois', selDay: iso })), t: e.s !== undefined ? e.t + ' · ' + tLabel(e) : e.t, style: 'border: none; text-align: left; width: 100%; ' + (e.s !== undefined ? 'font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: ' + (e.bg || '#3b3f52') + '; color: #ffffff' : evStyle(e.color, e.tint)) }));
       if (evs.length || i === 0) {
         const d = toD(iso);
         nearDays.push({ wd: i === 0 ? 'auj.' : WD[d.getDay()], dn: d.getDate(), events: evs, empty: evs.length === 0, badgeStyle: 'width: 52px; flex: none; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 0; ' + (i === 0 ? 'background: ' + accent + '; color: #ffffff' : 'background: #f0f1f6; color: #2b2e3d') });
@@ -1756,6 +1790,48 @@ class Component extends DCLogic {
       modes: [['day', 'Jour'], ['three', '3 jours'], ['week', 'Semaine']].map((o) => ({ l: o[1], style: 'min-height: 32px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; ' + (agMode === o[0] ? 'background: #ffffff; color: #1d1d2b; box-shadow: 0 1px 3px rgba(0,0,0,0.12)' : 'background: transparent; color: #5f6377'), pick: () => this.setState({ [agKey]: o[0], agOff: 0 }) })),
       prev: () => this.setState({ agOff: (this.state.agOff || 0) - 1 }), next: () => this.setState({ agOff: (this.state.agOff || 0) + 1 }), today: () => this.setState({ agOff: 0 })
     };
+    // ---------- Programme des notifications (envoyé à l'heure par le serveur, voir supabase/functions/superama-notify)
+    // Recalculé à chaque changement, synchronisé dans la clé « notifPlan ». Heures de Paris (celles de l'appareil).
+    const notifPlan = [];
+    try {
+      const at = (iso, h) => { const d = toD(iso); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.toISOString(); };
+      const nowMs = Date.now(), horizon = 8;
+      const push = (k, iso, h, title, body) => { const a2 = at(iso, h); if (Date.parse(a2) > nowMs - 3 * 3600000) notifPlan.push({ k: k, at: a2, title: title, body: body }); };
+      const list = (arr, n) => arr.slice(0, n).join(', ') + (arr.length > n ? ' (+' + (arr.length - n) + ')' : '');
+      const dayLbl = (iso) => WD[toD(iso).getDay()].replace('.', '') + ' ' + fmt(iso).replace(/^\S+\s/, '');
+      for (let i = 0; i < horizon; i++) {
+        const d = addDays(TODAY, i), dow = toD(d).getDay(), we = dow === 0 || dow === 6;
+        // 1) résumé du matin : 6 h en semaine, 8 h le week-end ; 7 h 30 / 8 h 30 à partir du 17/01/2027
+        const hour = d >= '2027-01-17' ? (we ? 8.5 : 7.5) : (we ? 8 : 6);
+        const ids = [];
+        const pIdx = diff(d) - diff(WEEK0);
+        if (s.plan && (s.plan.week || WEEK0) === WEEK0 && pIdx >= 0 && pIdx < 7) (s.plan.days[pIdx] || []).forEach((pid) => { const e = entry(pid); if (e && !e.t.isDone && ids.indexOf(e.t.id) < 0) ids.push(e.t.id); });
+        ((s.urgent || {})[d] || []).forEach((id) => { if (ids.indexOf(id) < 0) ids.push(id); });
+        all.filter((t) => t.due === d && !t.isDone).forEach((t) => { if (ids.indexOf(t.id) < 0) ids.push(t.id); }); // une seule ligne par tâche, même si prévue ET à échéance
+        const names = ids.map((id) => (byId[id] || {}).t).filter(Boolean);
+        const evs = (s.calEvents || []).filter((e) => (e.yearly ? e.date.slice(5) === d.slice(5) : e.date === d)).sort((x, y) => (x.s == null ? -1 : x.s) - (y.s == null ? -1 : y.s));
+        const lines = [];
+        if (names.length) lines.push(names.length + ' tâche' + (names.length > 1 ? 's' : '') + ' : ' + list(names, 4));
+        if ((s.habits || []).length) lines.push('Habitudes : ' + list((s.habits || []).map((h) => h.name), 3));
+        if (evs.length) lines.push(evs.slice(0, 2).map((e) => (e.s != null ? fh(e.s) + ' ' : '') + e.t).join(' · '));
+        push('matin-' + d, d, hour, 'Ta journée — ' + dayLbl(d), lines.length ? lines.join('\n') : 'Rien de prévu : journée libre.');
+        // 2) échéances : la veille à 20 h
+        const dueT = all.filter((t) => t.due === addDays(d, 1) && !t.isDone && t.dueMode !== 'after').map((t) => t.t);
+        if (dueT.length) push('ech-' + addDays(d, 1), d, 20, 'Échéance demain', list(dueT, 4));
+        // 3) habitudes pas cochées : le soir à 21 h
+        const left = (s.habits || []).filter((h) => ((s.habitLog || {})[h.id] || []).indexOf(d) < 0).map((h) => h.name);
+        if (left.length) push('hab-' + d, d, 21, 'Habitudes du jour', 'Pas encore coché : ' + list(left, 4));
+        // 4) Coffre : le dimanche à 18 h
+        if (dow === 0) push('coffre-' + d, d, 18, 'Coffre', 'C’est l’heure de la saisie de la semaine (dépenses, espèces, Tricount).');
+        // 5) événements : 30 min avant
+        evs.filter((e) => e.s != null).forEach((e) => push('ev-' + e.id + '-' + d, d, e.s - 0.5, 'Dans 30 min', fh(e.s) + ' · ' + e.t + (e.place ? ' · ' + e.place : '')));
+      }
+      // 6) rappels « dans 1 h / 4 h » de la boîte aux lettres
+      Object.entries(s.snooze || {}).forEach(([k, v]) => { if (v > nowMs - 3 * 3600000) notifPlan.push({ k: 'rappel-' + k + '-' + v, at: new Date(v).toISOString(), title: 'Rappel', body: (s.snoozeTxt || {})[k] || 'Une question t’attend dans la boîte aux lettres.' }); });
+      notifPlan.sort((x, y) => (x.at < y.at ? -1 : 1));
+    } catch (e) { /* le programme ne doit jamais bloquer l'affichage */ }
+    const npJson = JSON.stringify(notifPlan);
+    if (npJson !== JSON.stringify(s.notifPlan || [])) setTimeout(() => { if (JSON.stringify(this.state.notifPlan || []) !== npJson) this.setState({ notifPlan: JSON.parse(npJson) }); }, 0);
     // ---------- Export pour Claude
     const exportLines = [];
     s.newProjects.forEach((np) => { const a = AM.find((x) => x.id === np.amas); exportLines.push('NOUVEAU PROJET [' + np.id + '] : ' + (a ? a.name.toUpperCase() : '') + ' › ' + np.name + (np.kind === 'liste' ? ' (liste)' : '')); });
@@ -1906,6 +1982,10 @@ class Component extends DCLogic {
       removeLock: () => this.setState({ appLock: null, lockSetOpen: false, toast: 'Code de verrouillage supprimé.' }),
       syncLabel: (() => { const i = window.superamaSync ? window.superamaSync.info() : { email: '', status: 'off' }; if (!i.email) return 'Synchro : hors connexion'; return 'Synchro ' + ({ ok: '✓', sending: '…', offline: '(hors ligne)', error: '(erreur, nouvel essai)' }[i.status] || '') + ' · ' + i.email; })(),
       signOut: () => { if (window.superamaSync) window.superamaSync.signOut(); },
+      pushLabel: ({ on: 'Notifications : activées ✓', off: 'Activer les notifications', denied: 'Notifications refusées (voir Réglages)', unsupported: 'Notifications : ouvre l’app depuis l’icône' })[this.pushSt || 'off'],
+      pushOn: this.pushSt === 'on',
+      pushToggle: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Un instant…' }); (this.pushSt === 'on' ? window.superamaSync.pushTest() : window.superamaSync.pushEnable()).then((m) => { window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ toast: m }); }); }); },
+      pushOff: () => { if (!window.superamaSync) return; window.superamaSync.pushDisable().then((m) => { window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ toast: m, logoMenu: false }); }); }); },
       forceSync: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Synchronisation…' }); window.superamaSync.force().then((m) => this.setState({ toast: m })); },
       tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
       tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),
@@ -1982,6 +2062,32 @@ class Component extends DCLogic {
       segMois: seg(mode === 'mois'), segSemaine: seg(mode === 'semaine'), segListe: seg(mode === 'liste'),
       viewMoi: () => this.setState({ calView: 'moi' }), viewPartage: () => this.setState({ calView: 'partage' }),
       pillMoi: vpill(!partage), pillPartage: vpill(partage),
+      hasGf: !!(s.gfCal || {}).url, noGf: !(s.gfCal || {}).url, gfName: gfName, gfOn: !!s.gfOn,
+      gfSwitch: sw(!!s.gfOn).track, gfKnob: sw(!!s.gfOn).knob, gfToggle: () => this.setState({ gfOn: !this.state.gfOn }),
+      gfInfo: (() => { const n = Object.keys(gfPins).length; const c = this.gfCache; return (s.gfOn ? 'Affiché' : 'Masqué') + ' · ' + n + ' événement' + (n > 1 ? 's' : '') + ' épinglé' + (n > 1 ? 's' : '') + (c && c.at ? ' · mis à jour ' + new Date(c.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''); })(),
+      gfRefresh: () => this.gfRefresh(true),
+      gfSetOpen: !!s.gfSetOpen, gfOpenSet: () => this.setState({ gfSetOpen: !this.state.gfSetOpen, gfUrlDraft: (this.state.gfCal || {}).url || '', gfNameDraft: (this.state.gfCal || {}).name || '' }),
+      gfUrlDraft: s.gfUrlDraft || '', gfNameDraft: s.gfNameDraft || '',
+      onGfUrl: (ev) => this.setState({ gfUrlDraft: ev.target.value }), onGfName: (ev) => this.setState({ gfNameDraft: ev.target.value }),
+      gfSave: () => {
+        const u = (this.state.gfUrlDraft || '').trim();
+        if (!/^(webcal|https):\/\/[^\s]*icloud\.com\//i.test(u)) { this.setState({ toast: 'Colle le lien public iCloud (il commence par webcal:// et contient icloud.com).' }); return; }
+        this.setState({ gfCal: { url: u, name: (this.state.gfNameDraft || '').trim() }, gfSetOpen: false });
+        setTimeout(() => this.gfRefresh(true), 50);
+      },
+      gfRemove: () => { try { localStorage.removeItem('superama-gf-cache'); } catch (e) {} this.gfCache = null; this.setState({ gfCal: null, gfPins: {}, gfOn: false, gfSetOpen: false, toast: 'Calendrier retiré.' }); },
+      gfSelOpen: !!s.gfSel,
+      gfSelInfo: (() => {
+        if (!s.gfSel) return { t: '', when: '', pinned: false };
+        const g = gfList.find((x) => x.key === s.gfSel) || (gfPins[s.gfSel] ? Object.assign({ key: s.gfSel }, gfPins[s.gfSel]) : null);
+        if (!g) return { t: '', when: '', pinned: false };
+        const pinned = !!gfPins[g.key];
+        return { t: g.t, place: g.place || '', when: fmt(g.date) + (g.allDay ? ' · journée' : ' · ' + fh(g.s) + ' – ' + fh(g.e)), pinned: pinned,
+          pinLabel: pinned ? 'Toujours affiché ✓ (toucher pour retirer)' : 'Toujours afficher dans mon calendrier',
+          pinStyle: chip(pinned),
+          pin: () => { const pp = Object.assign({}, this.state.gfPins || {}); if (pp[g.key]) delete pp[g.key]; else pp[g.key] = { t: g.t, date: g.date, s: g.s, e: g.e, allDay: !!g.allDay, place: g.place || '' }; this.setState({ gfPins: pp }); } };
+      })(),
+      gfSelClose: () => this.setState({ gfSel: null }),
       calHint: partage ? 'Ce que voit ta copine : uniquement ce que tes règles de partage autorisent, avec les noms d’origine (deuxième lien d’abonnement, séparé du tien).' : 'Ton calendrier complet. Il apparaîtra aussi dans l’app Calendrier de ton iPhone (abonnement, lecture seule).',
       toggleRules: () => this.setState({ rulesOpen: !this.state.rulesOpen }), rulesOpen: s.rulesOpen, rulesBtn: s.rulesOpen ? 'Fermer les réglages du partage' : 'Réglages du calendrier partagé',
       ruleToggles: ruleToggles, amasShare: amasShare,
