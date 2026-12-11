@@ -1848,17 +1848,38 @@ class Component extends DCLogic {
         all.filter((t) => t.due === d && !t.isDone).forEach((t) => { if (ids.indexOf(t.id) < 0) ids.push(t.id); }); // une seule ligne par tâche, même si prévue ET à échéance
         const names = ids.map((id) => (byId[id] || {}).t).filter(Boolean);
         const evs = (s.calEvents || []).filter((e) => (e.yearly ? e.date.slice(5) === d.slice(5) : e.date === d)).sort((x, y) => (x.s == null ? -1 : x.s) - (y.s == null ? -1 : y.s));
-        // Une notification lisible d'un coup d'œil (4 lignes max), puis des notifications « suite » pour que la liste soit complète.
-        // Les « suite » partent juste avant le résumé : le résumé arrive en dernier, donc en haut de la pile sur l'iPhone.
-        const short = (x) => (x.length > 36 ? x.slice(0, 34).trim() + '…' : x);
+        // Format validé par Floris : 1) résumé global avec les Amas concernés ; 2) une notification par Amas avec ses tâches
+        // (4 par notification, « suite » au-delà) ; 3) l'agenda ; 4) les habitudes du jour. Numérotées (1/N).
+        // Envoi dans l'ordre inverse, à une seconde d'écart : le résumé part en dernier et s'affiche donc en haut de la pile.
+        const STOP = /^(le|la|les|l|de|du|des|d|un|une|pour|à|a|au|aux|avec|mon|ma|mes|ton|ta|tes|son|sa|ses|sur|en|et|ou|dans|par|qui|que|est|ce|cet|cette|chez)$/i;
+        const short = (x) => {
+          if (x.length <= 36) return x;
+          // trop long : on garde les mots clés (sans les petits mots), puis on coupe si besoin
+          const kw = x.replace(/[’']/g, ' ').split(/\s+/).filter((w) => w && !STOP.test(w)).join(' ');
+          return kw.length <= 36 ? kw : kw.slice(0, 34).trim() + '…';
+        };
         const habN = (s.habits || []).length;
-        const counts = [names.length ? names.length + ' tâche' + (names.length > 1 ? 's' : '') : 'Aucune tâche', habN ? habN + ' habitude' + (habN > 1 ? 's' : '') : '', evs.length ? evs.length + ' événement' + (evs.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
-        const first = names.slice(0, 3), rest = names.slice(3);
-        const chunks = []; for (let c = 0; c < rest.length; c += 4) chunks.push(rest.slice(c, c + 4));
-        const total = 1 + chunks.length + (evs.length ? 1 : 0);
-        chunks.forEach((ch, ci) => push('matin-' + d + '-suite' + (ci + 1), d, hour, 'Tâches du jour (' + (ci + 2) + '/' + total + ')', ch.map((x) => '• ' + short(x)).join('\n')));
-        if (evs.length) push('matin-' + d + '-agenda', d, hour, 'Agenda du jour (' + total + '/' + total + ')', evs.slice(0, 4).map((e) => (e.s != null ? fh(e.s) + ' · ' : 'Journée · ') + short(e.t)).join('\n') + (evs.length > 4 ? '\n+ ' + (evs.length - 4) + ' autre' + (evs.length > 5 ? 's' : '') : ''));
-        push('matin-' + d, d, hour + 1 / 3600, 'Ta journée · ' + dayLbl(d) + (total > 1 ? ' (1/' + total + ')' : ''), [counts].concat(first.map((x) => '• ' + short(x))).join('\n') + (rest.length ? '\n+ ' + rest.length + ' dans la suite ↓' : ''));
+        const byAm = [];
+        ids.forEach((id) => {
+          const t = byId[id]; if (!t) return;
+          const am = AM.find((a) => a.id === t.amasId);
+          const key = am ? am.id : 'autre';
+          let g = byAm.find((x) => x.key === key);
+          if (!g) { g = { key: key, name: am ? am.name.toUpperCase() : 'AUTRE', items: [] }; byAm.push(g); }
+          g.items.push(t.t);
+        });
+        const msgs = []; // [titre, texte] dans l'ordre d'affichage (le résumé est ajouté en tête ensuite)
+        byAm.forEach((g) => {
+          const parts = Math.ceil(g.items.length / 4);
+          for (let c = 0; c < g.items.length; c += 4) msgs.push([g.name + (c === 0 ? ' · tâches prévues' : ' · suite'), g.items.slice(c, c + 4).map((x) => '• ' + short(x)).join('\n')]);
+        });
+        if (evs.length) msgs.push(['Agenda du jour', evs.slice(0, 4).map((e) => (e.s != null ? fh(e.s) + ' · ' : 'Journée · ') + short(e.t)).join('\n') + (evs.length > 4 ? '\n+ ' + (evs.length - 4) + ' autre' + (evs.length > 5 ? 's' : '') : '')]);
+        if (habN) msgs.push(['Habitudes du jour', (s.habits || []).slice(0, 4).map((h) => '• ' + short(h.name)).join('\n') + (habN > 4 ? '\n+ ' + (habN - 4) : '')]);
+        const total = msgs.length + 1;
+        const counts = [names.length ? names.length + ' tâche' + (names.length > 1 ? 's' : '') : 'Aucune tâche', habN ? habN + ' habitude' + (habN > 1 ? 's' : '') : '', evs.length ? evs.length + ' évént' + (evs.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+        const sumBody = [counts].concat(byAm.slice(0, 4).map((g) => '• ' + g.name + ' (' + g.items.length + ')')).join('\n') + (byAm.length > 4 ? '\n+ ' + (byAm.length - 4) + ' Amas' : '');
+        msgs.forEach((m, mi) => push('matin-' + d + '-' + (mi + 1), d, hour + (msgs.length - 1 - mi) / 3600, m[0] + ' (' + (mi + 2) + '/' + total + ')', m[1]));
+        push('matin-' + d, d, hour + msgs.length / 3600, 'Ta journée · ' + dayLbl(d) + (total > 1 ? ' (1/' + total + ')' : ''), sumBody);
         // 2) échéances : la veille à 20 h
         const dueT = all.filter((t) => t.due === addDays(d, 1) && !t.isDone && t.dueMode !== 'after').map((t) => t.t);
         for (let c = 0, n = Math.ceil(dueT.length / 4); c < dueT.length; c += 4) {
@@ -1869,7 +1890,11 @@ class Component extends DCLogic {
         const left = (s.habits || []).filter((h) => ((s.habitLog || {})[h.id] || []).indexOf(d) < 0).map((h) => h.name);
         if (left.length) push('hab-' + d, d, 21, 'Habitudes pas encore cochées', left.slice(0, 4).map((x) => '• ' + short(x)).join('\n') + (left.length > 4 ? '\n+ ' + (left.length - 4) : ''));
         // 4) Coffre : le dimanche à 18 h
-        if (dow === 0) push('coffre-' + d, d, 18, 'Coffre', 'C’est l’heure de la saisie de la semaine (dépenses, espèces, Tricount).');
+        if (dow === 0) {
+          push('revue-' + d, d, 17, 'Revue du dimanche', 'Boîte de réception, boîte aux lettres, tâches de la semaine : on fait le point.');
+          push('coffre-' + d, d, 18, 'Coffre', 'C’est l’heure de la saisie de la semaine (dépenses, espèces, Tricount).');
+          push('planning-' + d, d, 19, 'Planning de la semaine prochaine', 'Note tes horaires de la semaine, puis valide l’organisation proposée.');
+        }
         // 5) événements : 30 min avant
         evs.filter((e) => e.s != null).forEach((e) => push('ev-' + e.id + '-' + d, d, e.s - 0.5, 'Dans 30 min', fh(e.s) + ' · ' + e.t + (e.place ? ' · ' + e.place : '')));
       }
