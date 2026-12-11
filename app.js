@@ -397,6 +397,7 @@ class Component extends DCLogic {
         if (pid !== null) { p.days = p.days.map((d) => d.filter((x) => x !== pid)); p.over = (p.over || []).filter((x) => x !== pid); }
         let npid = pid !== null ? pid : id;
         if (h) npid = id + '#' + h + '#u' + idx + '-' + Date.now(); // tâche en plusieurs fois : bloc de la durée choisie
+        if (h && already) p.days[idx] = p.days[idx].filter((x) => !mine(x)); // déjà prévue ce jour-là : on remplace par la durée choisie
         if (!already || pid !== null || h) p.days[idx].push(npid);
         patch.plan = p;
       } else {
@@ -922,8 +923,8 @@ class Component extends DCLogic {
         clearDue: () => this.setEdit(id, { due: '' }),
         urgWhere: (() => { const d = planDayOf(id); return d ? 'Au planning : ' + (d === TODAY ? 'aujourd’hui' : (d === addDays(TODAY, 1) ? 'demain' : fmt(d))) + '.' : 'Pas encore dans le planning de la semaine.'; })(),
         urgTodayStyle: chip(planDayOf(id) === TODAY), urgTomorrowStyle: chip(planDayOf(id) === addDays(TODAY, 1)),
-        urgToday: () => urgentTo(id, TODAY, sessOf(t) ? (this.state.urgH || 1) : 0), urgTomorrow: () => urgentTo(id, addDays(TODAY, 1), sessOf(t) ? (this.state.urgH || 1) : 0),
-        urgIsMulti: !!sessOf(t),
+        urgToday: () => urgentTo(id, TODAY, sessOf(byId[id] || sheetTask) ? (this.state.urgH || 1) : 0), urgTomorrow: () => urgentTo(id, addDays(TODAY, 1), sessOf(byId[id] || sheetTask) ? (this.state.urgH || 1) : 0),
+        urgIsMulti: !!sessOf(byId[id] || sheetTask),
         urgDurChips: [0.5, 1, 1.5, 2, 3, 4].map((h) => ({ l: hTxt(h), style: chip(Math.abs(h - (s.urgH || 1)) < 0.01).replace('min-height: 40px', 'min-height: 36px'), pick: () => this.setState({ urgH: h }) })),
         estChips: ESTS.map((h) => ({ l: estTxt(h), style: chip(sheetTask.est === h), pick: () => this.setEdit(id, { est: h }) })),
         canSplit: typeof sheetTask.est === 'number' && sheetTask.est >= 1,
