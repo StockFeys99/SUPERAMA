@@ -378,7 +378,8 @@ input,textarea{font-size:16px}
 <span style="font-size: 14px; font-weight: 800">{{pd.label}}</span>
 <span style="{{pd.capStyle}}">{{pd.capLabel}}</span>
 </div>
-<span style="font-size: 12px; color: #4a4e63">{{pd.shiftLabel}}</span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 12px; color: #4a4e63">{{pd.shiftLabel}}</span><button onClick="{{pd.toggleOff}}" style="{{pd.offStyle}}">{{pd.offLabel}}</button></div>
+<sc-if value="{{pd.isOff}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #5f6377">Aucune tâche proposée ce jour-là. Si tu trouves du temps, coche simplement ce que tu fais.</span></sc-if>
 <sc-if value="{{pd.hasConflict}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #8a4b00; background: #fff4e5; border-radius: 8px; padding: 6px 8px">{{pd.conflict}}</span></sc-if>
 <sc-if value="{{pd.empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6377">Rien de prévu.</span></sc-if>
 <sc-for list="{{pd.items}}" as="it" hint-placeholder-count="2">
@@ -395,6 +396,10 @@ input,textarea{font-size:16px}
 <button onClick="{{it.toggleConfirm}}" aria-label="{{it.confirmAria}}" style="{{it.confirmStyle}}">{{it.confirmLabel}}</button>
 <button onClick="{{it.defer}}" aria-label="{{it.deferLabel}}" style="{{planDefer}}">Plus tard</button>
 </div>
+</sc-if>
+<sc-if value="{{it.isBlock}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{it.durToggle}}" style="align-self: flex-start; border: none; background: none; padding: 2px 0; font-size: 12px; font-weight: 800; color: #1c6316">{{it.durBtnLabel}}</button>
+<sc-if value="{{it.durOpen}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{it.durChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
 </sc-if>
 </div>
 </sc-for>
@@ -2107,6 +2112,7 @@ input,textarea{font-size:16px}
 <div style="{{secDivider}}"></div>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span style="{{secTitle}}">Ajouter au planning en urgence</span>
+<sc-if value="{{sh.urgIsMulti}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #4a4e63">Temps prévu pour ce bloc</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{sh.urgDurChips}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div></sc-if>
 <div style="display: flex; gap: 6px">
 <button onClick="{{sh.urgToday}}" style="{{sh.urgTodayStyle}}">Aujourd’hui</button>
 <button onClick="{{sh.urgTomorrow}}" style="{{sh.urgTomorrowStyle}}">Demain</button>

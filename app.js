@@ -18,7 +18,7 @@ class Component extends DCLogic {
       this.setState({ gfTick: Date.now(), toast: force ? events.length + ' événements récupérés.' : this.state.toast });
     });
   }
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins', 'offDays'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -374,7 +374,7 @@ class Component extends DCLogic {
       if (!t) return null;
       const isBlock = parts.length > 1;
       const h = isBlock ? parseFloat(parts[1]) : estNum(t);
-      return { pid: pid, t: t, k: isBlock ? 1 : 0, h: h, title: t.t + (isBlock ? ' · bloc de ' + hTxt(h) : '') };
+      return { pid: pid, t: t, k: isBlock ? 1 : 0, h: h, title: t.t + (isBlock ? ' · bloc partiel' : '') };
     };
     // « Ajouter au planning en urgence » : place la tâche aujourd'hui ou demain, en la retirant du jour où elle était (pas de doublon)
     const planDayOf = (id) => {
@@ -382,7 +382,7 @@ class Component extends DCLogic {
       const u = Object.keys(s.urgent || {}).find((d) => (s.urgent[d] || []).indexOf(id) >= 0);
       return u || null;
     };
-    const urgentTo = (id, iso) => {
+    const urgentTo = (id, iso, h) => {
       const st = this.state, idx = diff(iso) - diff(WEEK0);
       const urg = {};
       Object.entries(st.urgent || {}).forEach(([d, ids]) => { if (d >= TODAY) { const left = ids.filter((x) => x !== id); if (left.length) urg[d] = left; } });
@@ -395,7 +395,9 @@ class Component extends DCLogic {
         if (pid === null) { const f = (p.over || []).find(mine); if (f !== undefined) pid = f; }
         const already = (p.days[idx] || []).some(mine);
         if (pid !== null) { p.days = p.days.map((d) => d.filter((x) => x !== pid)); p.over = (p.over || []).filter((x) => x !== pid); }
-        if (!already || pid !== null) p.days[idx].push(pid !== null ? pid : id);
+        let npid = pid !== null ? pid : id;
+        if (h) npid = id + '#' + h + '#u' + idx + '-' + Date.now(); // tâche en plusieurs fois : bloc de la durée choisie
+        if (!already || pid !== null || h) p.days[idx].push(npid);
         patch.plan = p;
       } else {
         urg[iso] = (urg[iso] || []).concat([id]);
@@ -405,7 +407,7 @@ class Component extends DCLogic {
       this.setState(patch);
     };
     const buildPlan = () => {
-      const caps = this.state.shifts.map((sh) => (!sh ? 0 : (sh.repos ? 6 : 3)));
+      const caps = this.state.shifts.map((sh, i) => ((this.state.offDays || {})[addDays(WEEK0, i)] ? 0 : (!sh ? 0 : (sh.repos ? 6 : 3))));
       const used = caps.map(() => 0);
       const daysIds = caps.map(() => []);
       const fixed = {};
@@ -442,7 +444,34 @@ class Component extends DCLogic {
       return { days: daysIds, over: over, fixed: fixed, confirmed: {} };
     };
     const plan = s.plan;
-    const capOf = (sh) => (!sh ? 0 : (sh.repos ? 6 : 3));
+    const capOf = (sh, i) => ((i !== undefined && (s.offDays || {})[addDays(WEEK0, i)]) ? 0 : (!sh ? 0 : (sh.repos ? 6 : 3)));
+    const toggleOff = (i) => {
+      const iso = addDays(WEEK0, i), od = Object.assign({}, this.state.offDays || {});
+      const turningOn = !od[iso];
+      if (turningOn) od[iso] = true; else delete od[iso];
+      Object.keys(od).forEach((d) => { if (d < addDays(TODAY, -14)) delete od[d]; });
+      const patch = { offDays: od };
+      if (turningOn && this.state.plan && (this.state.plan.week || WEEK0) === WEEK0) {
+        const p = JSON.parse(JSON.stringify(this.state.plan));
+        const moving = (p.days[i] || []).filter((pid) => !p.fixed[pid]);
+        p.days[i] = (p.days[i] || []).filter((pid) => p.fixed[pid]);
+        p.over = moving.concat(p.over || []);
+        patch.plan = p;
+        patch.toast = 'Journée off' + (moving.length ? ' : ' + moving.length + ' tâche' + (moving.length > 1 ? 's' : '') + ' mise' + (moving.length > 1 ? 's' : '') + ' de côté (« À repousser »).' : '.');
+      } else patch.toast = turningOn ? 'Journée off : aucune tâche ne sera proposée ce jour-là.' : 'Journée de nouveau disponible.';
+      this.setState(patch);
+    };
+    // durée d'un bloc d'une tâche faite en plusieurs fois
+    const setBlockH = (pid, h) => {
+      const parts = String(pid).split('#');
+      const npid = parts[0] + '#' + h + '#' + (parts[2] || 'b' + Date.now());
+      const p = JSON.parse(JSON.stringify(this.state.plan));
+      p.days = p.days.map((d) => d.map((x) => (x === pid ? npid : x)));
+      p.over = (p.over || []).map((x) => (x === pid ? npid : x));
+      if (p.confirmed && p.confirmed[pid]) { p.confirmed[npid] = true; delete p.confirmed[pid]; }
+      this.setState({ plan: p, durOpen: null });
+    };
+    const DUR_CHOICES = [0.5, 1, 1.5, 2, 3, 4];
     const toggleConfirm = (id) => {
       const p = JSON.parse(JSON.stringify(this.state.plan));
       p.confirmed = p.confirmed || {};
@@ -462,7 +491,8 @@ class Component extends DCLogic {
     if (plan) {
       planDays = plan.days.map((ids, i) => {
         const sh = s.shifts[i];
-        const cap = !sh ? 0 : (sh.repos ? 6 : 3);
+        const off = !!(s.offDays || {})[addDays(WEEK0, i)];
+        const cap = off ? 0 : (!sh ? 0 : (sh.repos ? 6 : 3));
         const items = ids.map(entry).filter((e) => !!e && !e.t.isDone);
         const usedH = items.filter((e) => !isFixed(e)).reduce((acc, e) => acc + e.h, 0);
         const confH = items.filter((e) => !isFixed(e) && isConf(e)).reduce((acc, e) => acc + e.h, 0);
@@ -475,7 +505,8 @@ class Component extends DCLogic {
           shiftLabel: sh ? (sh.repos ? 'Repos' : 'Travail ' + shiftText(sh) + ' · ' + freeText(sh)) : 'Planning non saisi',
           capLabel: sh ? nb(usedH) + ' h / ' + cap + ' h · ' + nb(confH) + ' h confirmées · reste ' + nb(Math.max(0, cap - confH)) + ' h' : '—',
           capStyle: 'font-size: 12px; font-weight: 700; color: ' + (usedH > cap ? '#a3184a' : '#4a4e63'),
-          hasConflict: !!conflict, conflict: conflict, empty: items.length === 0,
+          hasConflict: !!conflict, conflict: conflict, empty: items.length === 0 && !off,
+          isOff: off, offStyle: chip(off).replace('min-height: 40px', 'min-height: 34px'), offLabel: off ? 'Journée off ✓' : 'Journée off', toggleOff: () => toggleOff(i),
           items: items.map((e) => ({
             est: isFixed(e) ? 'fixe' : (e.k ? estTxt(e.h) : estTxt(typeof e.t.est === 'number' || e.t.est === 'NE' ? e.t.est : estNum(e.t))),
             t: e.title, movable: !isFixed(e),
@@ -485,6 +516,9 @@ class Component extends DCLogic {
             confirmStyle: 'min-height: 36px; padding: 4px 10px; flex: none; border-radius: 8px; font-size: 12px; font-weight: 800; ' + (isConf(e) ? 'border: 1.5px solid #8fc489; background: #ffffff; color: #124a0e' : 'border: none; background: #1c6316; color: #ffffff'),
             boxStyle: 'display: flex; flex-direction: column; gap: 6px; border-radius: 10px; padding: 8px 8px 8px 10px; ' + (isConf(e) ? 'background: #d8eed4; border: 1.5px solid #8fc489' : (isFixed(e) ? 'background: #efebfd; border: 1.5px solid #d4c9f7' : 'background: #ffffff; border: 1.5px solid #e4e6ee')),
             toggleConfirm: () => toggleConfirm(e.pid),
+            isBlock: !!e.k && !isFixed(e), durOpen: s.durOpen === e.pid,
+            durBtnLabel: 'Durée : ' + hTxt(e.h) + ' ✎', durToggle: () => this.setState({ durOpen: this.state.durOpen === e.pid ? null : e.pid }),
+            durChips: DUR_CHOICES.map((h) => ({ l: hTxt(h), style: chip(Math.abs(h - e.h) < 0.01).replace('min-height: 40px', 'min-height: 36px'), pick: () => setBlockH(e.pid, h) })),
             prevLabel: 'Avancer d’un jour : ' + e.title, nextLabel: 'Décaler d’un jour : ' + e.title, deferLabel: 'Repousser à plus tard : ' + e.title,
             prev: () => movePlan(e.pid, Math.max(0, i - 1)), next: () => movePlan(e.pid, Math.min(6, i + 1)), defer: () => movePlan(e.pid, -1)
           }))
@@ -497,7 +531,7 @@ class Component extends DCLogic {
         thisWeek: () => {
           let target = 0;
           for (let i = 0; i < 7; i++) {
-            const capI = capOf(this.state.shifts[i]);
+            const capI = capOf(this.state.shifts[i], i);
             const usedI = this.state.plan.days[i].map(entry).filter((x) => !!x && !this.state.plan.fixed[x.pid]).reduce((acc, x) => acc + x.h, 0);
             if (capI - usedI >= e.h) { target = i; break; }
           }
@@ -517,7 +551,7 @@ class Component extends DCLogic {
       otherCount = others.length;
       otherGroups = AM.map((a) => ({ name: a.name.toUpperCase(), dotStyle: 'width: 10px; height: 10px; border-radius: 999px; display: block; flex: none; background: ' + a.color, items: others.filter((t) => t.amasId === a.id).sort((x, y) => ((x.due || '9999') < (y.due || '9999') ? -1 : 1)).map((t) => ({
         t: t.t, meta: [t.projName, t.estLabel, t.blocked ? 'bloquée' : '', t.due ? (t.dueMode === 'after' ? 'après le ' : 'avant le ') + fmt(t.due) : ''].filter((x) => !!x).join(' · '),
-        dayBtns: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ l: ['L', 'M', 'M', 'J', 'V', 'S', 'D'][i], aria: 'Placer le ' + fmt(addDays(WEEK0, i)) + ' : ' + t.t, pick: () => { movePlan(t.id, i); this.setState({ toast: 'Ajoutée le ' + fmt(addDays(WEEK0, i)) + ' : « ' + t.t + ' »' }); } }))
+        dayBtns: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ l: ['L', 'M', 'M', 'J', 'V', 'S', 'D'][i], aria: 'Placer le ' + fmt(addDays(WEEK0, i)) + ' : ' + t.t, pick: () => { movePlan(sessOf(t) ? t.id + '#1#a' + Date.now() : t.id, i); this.setState({ toast: 'Ajoutée le ' + fmt(addDays(WEEK0, i)) + ' : « ' + t.t + ' »' }); } }))
       })) })).filter((g) => g.items.length > 0);
     } else if (plan) {
       const inPlan = {}; plan.days.forEach((d) => d.forEach((pid) => { inPlan[String(pid).split('#')[0]] = true; })); plan.over.forEach((pid) => { inPlan[String(pid).split('#')[0]] = true; });
@@ -888,7 +922,9 @@ class Component extends DCLogic {
         clearDue: () => this.setEdit(id, { due: '' }),
         urgWhere: (() => { const d = planDayOf(id); return d ? 'Au planning : ' + (d === TODAY ? 'aujourd’hui' : (d === addDays(TODAY, 1) ? 'demain' : fmt(d))) + '.' : 'Pas encore dans le planning de la semaine.'; })(),
         urgTodayStyle: chip(planDayOf(id) === TODAY), urgTomorrowStyle: chip(planDayOf(id) === addDays(TODAY, 1)),
-        urgToday: () => urgentTo(id, TODAY), urgTomorrow: () => urgentTo(id, addDays(TODAY, 1)),
+        urgToday: () => urgentTo(id, TODAY, sessOf(t) ? (this.state.urgH || 1) : 0), urgTomorrow: () => urgentTo(id, addDays(TODAY, 1), sessOf(t) ? (this.state.urgH || 1) : 0),
+        urgIsMulti: !!sessOf(t),
+        urgDurChips: [0.5, 1, 1.5, 2, 3, 4].map((h) => ({ l: hTxt(h), style: chip(Math.abs(h - (s.urgH || 1)) < 0.01).replace('min-height: 40px', 'min-height: 36px'), pick: () => this.setState({ urgH: h }) })),
         estChips: ESTS.map((h) => ({ l: estTxt(h), style: chip(sheetTask.est === h), pick: () => this.setEdit(id, { est: h }) })),
         canSplit: typeof sheetTask.est === 'number' && sheetTask.est >= 1,
         splitChips: [['Oui, en plusieurs fois', true], ['Non, d’une traite', false]].map((o) => ({ l: o[0], style: chip(sheetTask.multi === o[1], '#1f4f99'), pick: () => this.setEdit(id, { multi: o[1] }) })),
@@ -1062,6 +1098,7 @@ class Component extends DCLogic {
     if (s.plan && s.plan.accepted && s.calView !== 'partage') s.plan.days.forEach((ids, i) => ids.forEach((pid) => { if (s.plan.fixed[pid]) return; const e = entry(pid); const d = addDays(WEEK0, i); if (!e || e.t.isDone || e.t.due === d) return; events.push({ date: d, t: 'Prévu : ' + e.title, color: '#1c6316', tint: '#eef7ec', shared: false }); }));
     // Calendrier de sa copine (lien iCloud public) : masqué par défaut, sauf les événements épinglés, toujours visibles
     const gfName = ((s.gfCal || {}).name || '').trim() || 'Ma copine';
+    if ((s.gfCal || {}).url && (!this.gfCache || this.gfCache.url !== s.gfCal.url) && !this._gfPending) { this._gfPending = true; setTimeout(() => { this._gfPending = false; this.gfRefresh(true); }, 800); }
     const gfPins = s.gfPins || {};
     const gfList = (this.gfCache && this.gfCache.events) || [];
     const gfEv = (g, pinned) => ({ date: g.date, t: (pinned ? '📌 ' : '') + gfName + ' · ' + g.t + (g.place ? ' · ' + g.place : ''), color: '#a3184a', tint: '#fde7ef', bg: '#d6457a', shared: false, gf: true,
@@ -1794,7 +1831,7 @@ class Component extends DCLogic {
     // Recalculé à chaque changement, synchronisé dans la clé « notifPlan ». Heures de Paris (celles de l'appareil).
     const notifPlan = [];
     try {
-      const at = (iso, h) => { const d = toD(iso); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d.toISOString(); };
+      const at = (iso, h) => { const d = toD(iso); const sec = Math.round(h * 3600); d.setHours(Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60, 0); return d.toISOString(); };
       const nowMs = Date.now(), horizon = 31; // un mois d'avance : les notifications continuent même sans ouvrir l'app
       const push = (k, iso, h, title, body) => { const a2 = at(iso, h); if (Date.parse(a2) > nowMs - 3 * 3600000) notifPlan.push({ k: k, at: a2, title: title, body: body }); };
       const list = (arr, n) => arr.slice(0, n).join(', ') + (arr.length > n ? ' (+' + (arr.length - n) + ')' : '');
@@ -1810,17 +1847,26 @@ class Component extends DCLogic {
         all.filter((t) => t.due === d && !t.isDone).forEach((t) => { if (ids.indexOf(t.id) < 0) ids.push(t.id); }); // une seule ligne par tâche, même si prévue ET à échéance
         const names = ids.map((id) => (byId[id] || {}).t).filter(Boolean);
         const evs = (s.calEvents || []).filter((e) => (e.yearly ? e.date.slice(5) === d.slice(5) : e.date === d)).sort((x, y) => (x.s == null ? -1 : x.s) - (y.s == null ? -1 : y.s));
-        const lines = [];
-        if (names.length) lines.push(names.length + ' tâche' + (names.length > 1 ? 's' : '') + ' : ' + list(names, 4));
-        if ((s.habits || []).length) lines.push('Habitudes : ' + list((s.habits || []).map((h) => h.name), 3));
-        if (evs.length) lines.push(evs.slice(0, 2).map((e) => (e.s != null ? fh(e.s) + ' ' : '') + e.t).join(' · '));
-        push('matin-' + d, d, hour, 'Ta journée — ' + dayLbl(d), lines.length ? lines.join('\n') : 'Rien de prévu : journée libre.');
+        // Une notification lisible d'un coup d'œil (4 lignes max), puis des notifications « suite » pour que la liste soit complète.
+        // Les « suite » partent juste avant le résumé : le résumé arrive en dernier, donc en haut de la pile sur l'iPhone.
+        const short = (x) => (x.length > 36 ? x.slice(0, 34).trim() + '…' : x);
+        const habN = (s.habits || []).length;
+        const counts = [names.length ? names.length + ' tâche' + (names.length > 1 ? 's' : '') : 'Aucune tâche', habN ? habN + ' habitude' + (habN > 1 ? 's' : '') : '', evs.length ? evs.length + ' événement' + (evs.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+        const first = names.slice(0, 3), rest = names.slice(3);
+        const chunks = []; for (let c = 0; c < rest.length; c += 4) chunks.push(rest.slice(c, c + 4));
+        const total = 1 + chunks.length + (evs.length ? 1 : 0);
+        chunks.forEach((ch, ci) => push('matin-' + d + '-suite' + (ci + 1), d, hour, 'Tâches du jour (' + (ci + 2) + '/' + total + ')', ch.map((x) => '• ' + short(x)).join('\n')));
+        if (evs.length) push('matin-' + d + '-agenda', d, hour, 'Agenda du jour (' + total + '/' + total + ')', evs.slice(0, 4).map((e) => (e.s != null ? fh(e.s) + ' · ' : 'Journée · ') + short(e.t)).join('\n') + (evs.length > 4 ? '\n+ ' + (evs.length - 4) + ' autre' + (evs.length > 5 ? 's' : '') : ''));
+        push('matin-' + d, d, hour + 1 / 3600, 'Ta journée · ' + dayLbl(d) + (total > 1 ? ' (1/' + total + ')' : ''), [counts].concat(first.map((x) => '• ' + short(x))).join('\n') + (rest.length ? '\n+ ' + rest.length + ' dans la suite ↓' : ''));
         // 2) échéances : la veille à 20 h
         const dueT = all.filter((t) => t.due === addDays(d, 1) && !t.isDone && t.dueMode !== 'after').map((t) => t.t);
-        if (dueT.length) push('ech-' + addDays(d, 1), d, 20, 'Échéance demain', list(dueT, 4));
+        for (let c = 0, n = Math.ceil(dueT.length / 4); c < dueT.length; c += 4) {
+          const part = c / 4 + 1;
+          push('ech-' + addDays(d, 1) + (part > 1 ? '-' + part : ''), d, 20 + (n - part) / 3600, (dueT.length > 1 ? dueT.length + ' échéances demain' : 'Échéance demain') + (n > 1 ? ' (' + part + '/' + n + ')' : ''), dueT.slice(c, c + 4).map((x) => '• ' + short(x)).join('\n'));
+        }
         // 3) habitudes pas cochées : le soir à 21 h
         const left = (s.habits || []).filter((h) => ((s.habitLog || {})[h.id] || []).indexOf(d) < 0).map((h) => h.name);
-        if (left.length) push('hab-' + d, d, 21, 'Habitudes du jour', 'Pas encore coché : ' + list(left, 4));
+        if (left.length) push('hab-' + d, d, 21, 'Habitudes pas encore cochées', left.slice(0, 4).map((x) => '• ' + short(x)).join('\n') + (left.length > 4 ? '\n+ ' + (left.length - 4) : ''));
         // 4) Coffre : le dimanche à 18 h
         if (dow === 0) push('coffre-' + d, d, 18, 'Coffre', 'C’est l’heure de la saisie de la semaine (dépenses, espèces, Tricount).');
         // 5) événements : 30 min avant
