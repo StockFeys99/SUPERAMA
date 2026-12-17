@@ -2060,6 +2060,29 @@ class Component extends DCLogic {
       pushOn: this.pushSt === 'on',
       pushToggle: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Un instant…' }); (this.pushSt === 'on' ? window.superamaSync.pushTest() : window.superamaSync.pushEnable()).then((m) => { window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ toast: m }); }); }); },
       pushOff: () => { if (!window.superamaSync) return; window.superamaSync.pushDisable().then((m) => { window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ toast: m, logoMenu: false }); }); }); },
+      verOpen: !!s.verOpen, verLoading: !!s.verLoading, verEmpty: !!s.verOpen && !s.verLoading && !(s.verList || []).length,
+      openVersions: () => {
+        this.setState({ verOpen: true, verLoading: true, verList: [], verArmed: null, logoMenu: false });
+        if (!window.superamaSync) return;
+        window.superamaSync.history('coffre').then((r) => this.setState({ verLoading: false, verList: r.list || [], toast: r.error ? 'Versions : ' + r.error : this.state.toast }));
+      },
+      closeVersions: () => this.setState({ verOpen: false, verArmed: null }),
+      verItems: (s.verList || []).map((h, i) => {
+        const m = (h.v && h.v.mvts) || [];
+        const last = m.reduce((a, x) => (x.date > a ? x.date : a), '');
+        const armed = s.verArmed === i;
+        return {
+          when: new Date(h.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+          info: m.length + ' mouvements · dernier le ' + (last ? fmt(last) : '—') + ' · ' + ((h.v && h.v.ups) || []).length + ' à venir · ' + h.src,
+          label: armed ? 'Confirmer la restauration' : 'Restaurer',
+          style: armed ? 'min-height: 40px; padding: 6px 12px; border-radius: 10px; border: none; background: #a3184a; color: #ffffff; font-weight: 800; font-size: 13px' : 'min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b; font-weight: 700; font-size: 13px',
+          pick: () => {
+            if (this.state.verArmed !== i) { this.setState({ verArmed: i }); return; }
+            try { const list = JSON.parse(localStorage.getItem('superama-conflits') || '[]'); list.unshift({ k: 'coffre', at: new Date().toISOString(), why: 'version remplacée par une restauration', v: this.state.coffre }); localStorage.setItem('superama-conflits', JSON.stringify(list.slice(0, 15))); } catch (e) {}
+            this.setState({ coffre: JSON.parse(JSON.stringify(h.v)), verOpen: false, verArmed: null, toast: 'Coffre restauré (la version d’avant est gardée de côté).' });
+          }
+        };
+      }),
       forceSync: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Synchronisation…' }); window.superamaSync.force().then((m) => this.setState({ toast: m })); },
       tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
       tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),

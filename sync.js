@@ -18,7 +18,7 @@
 
   var S = { user: null, status: 'off', comp: null, timer: null, channel: null, meta: null };
   function hash(str) { var h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
-  function loadMeta(uid) { var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (!m || m.uid !== uid) m = { uid: uid, init: false, sent: {} }; return m; }
+  function loadMeta(uid) { var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (!m || m.uid !== uid) m = { uid: uid, init: false, sent: {} }; m.changedAt = m.changedAt || {}; return m; }
   function saveMeta() { try { localStorage.setItem(LS_META, JSON.stringify(S.meta)); } catch (e) {} }
   function keys() { return (window.SuperamaKeys || []).concat(['base']); }
   function localValue(k) {
@@ -100,8 +100,37 @@
     else { try { var d = JSON.parse(localStorage.getItem(LS_DATA) || '{}') || {}; d[k] = v; localStorage.setItem(LS_DATA, JSON.stringify(d)); } catch (e) {} }
   }
   function dirty(k) { var v = localValue(k); if (v === undefined) return false; return hash(JSON.stringify(v)) !== S.meta.sent[k]; }
+  // Copie de côté (jamais rien de perdu en cas de conflit entre deux appareils)
+  function stash(k, v, why) {
+    try {
+      var list = JSON.parse(localStorage.getItem('superama-conflits') || '[]');
+      list.unshift({ k: k, at: new Date().toISOString(), why: why, v: v });
+      localStorage.setItem('superama-conflits', JSON.stringify(list.slice(0, 15)));
+    } catch (e) {}
+  }
+  // Une donnée existe ici ET en ligne : laquelle garder ?
+  // - en ligne inchangée depuis notre dernière synchro → on garde la nôtre ;
+  // - modifiée en ligne et rien de neuf ici → on prend celle en ligne ;
+  // - modifiée des deux côtés → la plus récente gagne, l'autre est mise de côté.
+  function resolve(row) {
+    var rh = hash(JSON.stringify(row.v));
+    if (rh === S.meta.sent[row.k]) return;
+    var lv = localValue(row.k);
+    if (lv !== undefined && hash(JSON.stringify(lv)) === rh) { S.meta.sent[row.k] = rh; delete S.meta.changedAt[row.k]; saveMeta(); return; }
+    if (!dirty(row.k)) { applyRemote(row.k, row.v); return; }
+    var localAt = S.meta.changedAt[row.k] || 0, remoteAt = Date.parse(row.updated_at || '') || 0;
+    if (remoteAt >= localAt) { stash(row.k, lv, 'remplacée par une version plus récente d’un autre appareil'); applyRemote(row.k, row.v); }
+    else { stash(row.k, row.v, 'version d’un autre appareil, plus ancienne que la tienne'); S.meta.sent[row.k] = rh; saveMeta(); }
+  }
+  function markChanges() {
+    var now = Date.now(), changed = false;
+    keys().forEach(function (k) { if (dirty(k) && !S.meta.changedAt[k]) { S.meta.changedAt[k] = now; changed = true; } });
+    if (changed) saveMeta();
+  }
   function push() {
     S.timer = null; if (!S.user || !S.meta.init) return;
+    markChanges();
+    if (!S.ready) return; // jamais d'envoi avant d'avoir récupéré la version en ligne
     if (!navigator.onLine) { setStatus('offline'); return; }
     var now = new Date().toISOString(), rows = [], hs = {};
     keys().forEach(function (k) { var v = localValue(k); if (v === undefined) return; var j = JSON.stringify(v); var hh = hash(j); if (hh !== S.meta.sent[k]) { rows.push({ user_id: S.user.id, k: k, v: v, device: device, updated_at: now }); hs[k] = hh; } });
@@ -109,24 +138,30 @@
     setStatus('sending');
     sb.from('superama_kv').upsert(rows).then(function (r) {
       if (r.error) { setStatus('error'); S.timer = setTimeout(push, 5000); return; }
-      Object.keys(hs).forEach(function (k) { S.meta.sent[k] = hs[k]; }); saveMeta(); setStatus('ok');
+      Object.keys(hs).forEach(function (k) { S.meta.sent[k] = hs[k]; delete S.meta.changedAt[k]; }); saveMeta(); setStatus('ok');
     }).catch(function () { setStatus('offline'); S.timer = setTimeout(push, 5000); });
   }
   function schedule() { if (!S.user) return; if (S.timer) clearTimeout(S.timer); S.timer = setTimeout(push, 400); }
+  function fetchRows(ms) {
+    return Promise.race([
+      sb.from('superama_kv').select('k,v,device,updated_at').then(function (r) { if (r.error) throw r.error; return r.data || []; }),
+      new Promise(function (_, rej) { setTimeout(function () { rej(new Error('délai')); }, ms || 8000); })
+    ]);
+  }
   function pull() {
     if (!S.user || !navigator.onLine) return Promise.resolve();
-    return sb.from('superama_kv').select('k,v,device,updated_at').then(function (r) {
-      if (r.error) return;
-      r.data.forEach(function (row) { if (!dirty(row.k)) { if (hash(JSON.stringify(row.v)) !== S.meta.sent[row.k] || hash(JSON.stringify(localValue(row.k) === undefined ? null : localValue(row.k))) !== hash(JSON.stringify(row.v))) applyRemote(row.k, row.v); } });
+    markChanges();
+    return fetchRows().then(function (rows) {
+      rows.forEach(resolve);
+      S.ready = true;
       schedule();
-    });
+    }).catch(function () { if (!S.ready) setTimeout(pull, 5000); });
   }
   function listen() {
     if (S.channel) return;
     S.channel = sb.channel('kv-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'superama_kv', filter: 'user_id=eq.' + S.user.id }, function (p) {
       var row = p.new; if (!row || !row.k || row.device === device) return;
-      if (dirty(row.k)) return; // une modif locale part juste après : elle l'emporte
-      applyRemote(row.k, row.v);
+      markChanges(); resolve(row);
     }).subscribe(function (st) { if (st === 'SUBSCRIBED') { setStatus('ok'); pull(); } });
   }
   function mount() {
@@ -137,8 +172,15 @@
     if (S.user) { listen(); schedule(); }
   }
   function start(user) {
-    S.user = user; S.meta = loadMeta(user.id);
-    if (S.meta.init) { mount(); pull(); return; }
+    S.user = user; S.meta = loadMeta(user.id); S.meta.changedAt = S.meta.changedAt || {}; S.ready = false;
+    if (S.meta.init) {
+      // On récupère d'abord la version en ligne, PUIS on ouvre l'app : un appareil resté fermé
+      // ne peut plus écraser les données plus récentes d'un autre appareil.
+      if (!navigator.onLine) { mount(); return; }
+      fetchRows(6000).then(function (rows) { rows.forEach(resolve); S.ready = true; mount(); })
+        .catch(function () { mount(); setTimeout(pull, 3000); });
+      return;
+    }
     if (!navigator.onLine) { S.meta.init = false; mount(); return; }
     sb.from('superama_kv').select('k,v,device,updated_at').then(function (r) {
       if (r.error) { showLogin('login', 'Erreur de synchro : ' + r.error.message); return; }
@@ -148,9 +190,9 @@
         if (hasLocal) { try { localStorage.setItem('superama-avant-synchro', JSON.stringify({ at: new Date().toISOString(), data: localStorage.getItem(LS_DATA), base: localStorage.getItem(LS_BASE) })); } catch (e) {} }
         try { localStorage.removeItem(LS_DATA); } catch (e) {}
         var d = {}; rows.forEach(function (row) { if (row.k === 'base') localStorage.setItem(LS_BASE, JSON.stringify(row.v)); else d[row.k] = row.v; S.meta.sent[row.k] = hash(JSON.stringify(row.v)); });
-        localStorage.setItem(LS_DATA, JSON.stringify(d)); S.meta.init = true; saveMeta(); mount();
+        localStorage.setItem(LS_DATA, JSON.stringify(d)); S.meta.init = true; S.ready = true; saveMeta(); mount();
       }
-      function useLocal() { S.meta.init = true; S.meta.sent = {}; saveMeta(); mount(); }
+      function useLocal() { S.meta.init = true; S.meta.sent = {}; S.ready = true; saveMeta(); mount(); }
       if (!rows.length) useLocal();
       else if (!hasLocal) useRemote();
       else showChoice(rows, function (c) { if (c === 'remote') useRemote(); else useLocal(); });
@@ -162,6 +204,17 @@
     info: function () { return { email: S.user ? S.user.email : '', status: S.status }; },
     signOut: function () { if (!sb) return; sb.auth.signOut().finally(function () { try { localStorage.removeItem(LS_META); } catch (e) {} location.reload(); }); },
     pullNow: pull,
+    // versions précédentes gardées 30 jours côté serveur (+ copies mises de côté sur cet appareil)
+    history: function (k) {
+      if (!S.user) return Promise.resolve({ error: 'connecte-toi d’abord' });
+      return sb.from('superama_kv_history').select('id,v,device,updated_at,replaced_at').eq('k', k).order('replaced_at', { ascending: false }).limit(20)
+        .then(function (r) {
+          var list = (r.data || []).map(function (h) { return { at: h.updated_at || h.replaced_at, v: h.v, src: 'en ligne' }; });
+          try { JSON.parse(localStorage.getItem('superama-conflits') || '[]').filter(function (c) { return c.k === k && c.v; }).forEach(function (c) { list.push({ at: c.at, v: c.v, src: 'mise de côté sur cet appareil' }); }); } catch (e) {}
+          list.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+          return { list: list };
+        }).catch(function () { return { error: 'lecture impossible' }; });
+    },
     fetchIcs: function (url) {
       if (!S.user) return Promise.resolve({ error: 'connecte-toi d’abord' });
       if (!navigator.onLine) return Promise.resolve({ error: 'pas de réseau' });
@@ -221,9 +274,15 @@
       }).catch(function () { return 'La synchro n’a pas abouti, réessaie dans un instant.'; });
     }
   };
-  window.addEventListener('online', function () { pull(); schedule(); });
+  window.addEventListener('online', function () { pull(); });
   window.addEventListener('offline', function () { setStatus('offline'); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+  // retour dans l'app après une pause : on relit la version en ligne avant tout envoi
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 20000) S.ready = false;
+    pull();
+  });
 
   window.addEventListener('DOMContentLoaded', function () {
     if (!sb) { showLogin('login', 'Connexion impossible pour le moment.'); return; }
@@ -233,6 +292,6 @@
       var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {}
       if (!navigator.onLine && m && m.init) { mount(); setStatus('offline'); return; } // hors connexion : on ouvre quand même tes données locales
       showLogin('login');
-    }).catch(function () { var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (m && m.init) mount(); else showLogin('login'); });
+    }).catch(function (err) { try { console.error('Superama démarrage', err); } catch (e) {} var m = null; try { m = JSON.parse(localStorage.getItem(LS_META) || 'null'); } catch (e) {} if (m && m.init) mount(); else showLogin('login'); });
   });
 })();
