@@ -18,7 +18,7 @@ class Component extends DCLogic {
       this.setState({ gfTick: Date.now(), toast: force ? events.length + ' événements récupérés.' : this.state.toast });
     });
   }
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins', 'offDays'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins', 'offDays', 'shiftsWeek', 'shiftsNext', 'missedPrev', 'missedSeen'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -80,6 +80,8 @@ class Component extends DCLogic {
           init.coffre.pots.forEach((pt) => { if (!c.pots.some((x) => x.id === pt.id)) c.pots = c.pots.concat([pt]); });
           // Une seule fois : le tabac et le CBD notés dans « Divers » passent dans « Tabac & CBD »
           if (!saved.coffre.fix9) { c.mvts = c.mvts.map((m) => (m.kind === 'out' && m.env === 'divers' && /cbd|clope|tabac|feuille|filtre/i.test(m.label || '') ? Object.assign({}, m, { env: 'tabac' }) : m)); c.fix9 = true; if (c.checkSeq === undefined) c.checkSeq = c.seq || 0; }
+          // Une seule fois (18/12) : toutes les « boisson au taf » vont dans « Plaisirs perso », les péages dans « Sorties & resto »
+          if (!c.fix1812) { c.mvts = c.mvts.map((m) => (m.kind !== 'out' ? m : (/boisson.*(taf|travail|boulot)/i.test(m.label || '') ? Object.assign({}, m, { env: 'plaisirs' }) : (/p[ée]age/i.test(m.label || '') ? Object.assign({}, m, { env: 'sorties' }) : m)))); c.fix1812 = true; }
           saved.coffre = c;
         }
         Object.keys(saved).forEach((k) => { init[k] = saved[k]; });
@@ -88,6 +90,19 @@ class Component extends DCLogic {
       }
     } catch (e) {}
     this.state = init;
+    // Horaires : ceux de la semaine en cours + ceux déjà saisis pour la semaine prochaine.
+    // Le dimanche, la semaine prochaine devient la semaine en cours (et ses horaires saisis à l'avance sont repris).
+    try {
+      const n0 = new Date(), mon = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() - ((n0.getDay() + 6) % 7) + (n0.getDay() === 0 ? 7 : 0), 12);
+      const w0 = mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0');
+      const st = this.state;
+      if (!st.shiftsWeek) st.shiftsWeek = w0;
+      else if (st.shiftsWeek < w0) {
+        const nx = st.shiftsNext && st.shiftsNext.week === w0 ? st.shiftsNext.days : null;
+        st.shifts = nx ? nx.slice() : [null, null, null, null, null, null, null];
+        st.shiftsNext = null; st.shiftsWeek = w0; st.planHidden = false;
+      }
+    } catch (e) {}
     try { setTimeout(() => { if (window.superamaSync) window.superamaSync.pushState().then((st) => { this.pushSt = st; this.setState({ pushTick: Date.now() }); }); }, 1500); } catch (e) {}
     // calendrier de sa copine : cache local (jamais envoyé en ligne), actualisé à l'ouverture et toutes les 30 min
     try { this.gfCache = JSON.parse(localStorage.getItem('superama-gf-cache') || 'null'); } catch (e) { this.gfCache = null; }
@@ -348,20 +363,31 @@ class Component extends DCLogic {
       if (sh.e >= 21) return 'Libre avant ' + fh(sh.s);
       return 'Libre avant ' + fh(sh.s) + ' et après ' + fh(sh.e);
     };
+    // saisie pour cette semaine ou pour la semaine prochaine
+    const forNext = s.shiftsTarget === 'next';
+    const NEXT0 = addDays(WEEK0, 7);
+    const nextDays = (s.shiftsNext && s.shiftsNext.week === NEXT0) ? s.shiftsNext.days : [null, null, null, null, null, null, null];
+    const shiftsEdit = forNext ? nextDays : s.shifts;
     const setShift = (i, val) => {
+      if (this.state.shiftsTarget === 'next') {
+        const cur0 = (this.state.shiftsNext && this.state.shiftsNext.week === NEXT0) ? this.state.shiftsNext.days.slice() : [null, null, null, null, null, null, null];
+        cur0[i] = val;
+        this.setState({ shiftsNext: { week: NEXT0, days: cur0 }, editDay: i < 6 ? i + 1 : null });
+        return;
+      }
       const next = this.state.shifts.slice();
       next[i] = val;
-      this.setState({ shifts: next, editDay: i < 6 ? i + 1 : null, planNeed: false });
+      this.setState({ shifts: next, shiftsWeek: WEEK0, editDay: i < 6 ? i + 1 : null, planNeed: false });
     };
-    const days = s.shifts.map((sh, i) => ({
-      label: fmt(addDays(WEEK0, i)),
+    const days = shiftsEdit.map((sh, i) => ({
+      label: fmt(addDays(forNext ? NEXT0 : WEEK0, i)),
       shiftLabel: sh ? shiftText(sh) : 'Non saisi',
       free: sh ? freeText(sh) : '—',
       style: 'display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #1d1d2b; ' + (s.editDay === i ? 'background: #ffffff; border: 2px solid ' + accent : (sh ? 'background: #f1f7ef; border: 1.5px solid #b9d8b3' : 'background: #fafbfd; border: 1.5px solid #e1e3ec')),
       edit: () => this.setState({ editDay: this.state.editDay === i ? null : i })
     }));
     const PRESETS = [{ repos: true }, { s: 7, e: 14 }, { s: 7, e: 12 }, { s: 9, e: 16 }, { s: 10, e: 15 }, { s: 10.5, e: 16.5 }, { s: 16, e: 22 }];
-    const cur = s.editDay !== null ? s.shifts[s.editDay] : null;
+    const cur = s.editDay !== null ? shiftsEdit[s.editDay] : null;
     const presets = PRESETS.map((p) => {
       const on = !!cur && ((p.repos && cur.repos) || (!p.repos && !cur.repos && cur.s === p.s && cur.e === p.e));
       return { label: shiftText(p), style: chip(on).replace('min-height: 40px', 'min-height: 44px'), pick: () => setShift(this.state.editDay, p) };
@@ -407,6 +433,22 @@ class Component extends DCLogic {
       patch.toast = 'Ajoutée au planning ' + (iso === TODAY ? 'd’aujourd’hui' : 'de demain') + '.';
       this.setState(patch);
     };
+    // Tâches prévues un jour déjà passé et ni faites ni avancées ce jour-là (temps passé = rien)
+    const missedOf = (p, upto) => {
+      const out = [];
+      if (!p || !p.days) return out;
+      const w = p.week || WEEK0;
+      for (let i = 0; i < Math.min(upto, 7); i++) {
+        const d = addDays(w, i);
+        (p.days[i] || []).forEach((pid) => {
+          const id = String(pid).split('#')[0], t = byId[id];
+          if (!t || t.isDone) return;
+          const worked = (t.spentLog || []).some((x) => x.date === d && x.h > 0);
+          if (!worked) out.push({ id: id, pid: String(pid), day: d });
+        });
+      }
+      return out;
+    };
     const buildPlan = () => {
       const caps = this.state.shifts.map((sh, i) => ((this.state.offDays || {})[addDays(WEEK0, i)] ? 0 : (!sh ? 0 : (sh.repos ? 6 : 3))));
       const used = caps.map(() => 0);
@@ -420,9 +462,14 @@ class Component extends DCLogic {
       const ord = { V: 0, A: 0, T: 1, S: 2 };
       const cands = all.filter((t) => !t.isDone && !t.fixed && t.dueMode !== 'on' && (!t.blocked || (t.afterIso && !t.blockedOther)) && (t.type === 'T' || t.type === 'S' || t.type === 'V'))
         .sort((x, y) => { const dx = (x.dueMode !== 'after' && x.due) || '9999', dy = (y.dueMode !== 'after' && y.due) || '9999'; if (dx !== dy) return dx < dy ? -1 : 1; return ord[x.type] - ord[y.type]; });
+      // FEYS : au moins 2 h réservées dans la semaine → ses tâches passent en premier jusqu'à 2 h
+      let fH = 0;
+      const feysFirst = [];
+      cands.forEach((t) => { if (t.amasId === 'feys' && fH < 2) { feysFirst.push(t); const si0 = sessOf(t); fH += si0 ? si0.rest : estNum(t); } });
+      const ordered = feysFirst.concat(cands.filter((t) => feysFirst.indexOf(t) < 0));
       const over = [];
       const startDay = Math.max(0, dayOf(TODAY));
-      cands.forEach((t) => {
+      ordered.forEach((t) => {
         const first = t.afterIso ? Math.max(startDay, dayOf(t.afterIso) + 1) : startDay;
         if (first > 6) return;
         const lim = t.due && t.dueMode !== 'after' && t.due >= WEEK0 && t.due <= addDays(WEEK0, 6) ? Math.max(first, dayOf(t.due)) : 6; // en retard : le plus tôt possible
@@ -442,7 +489,7 @@ class Component extends DCLogic {
         for (let i = first; i <= Math.min(6, lim); i++) { if (caps[i] - used[i] >= h) { daysIds[i].push(t.id); used[i] += h; placed = true; break; } }
         if (!placed) over.push(t.id);
       });
-      return { days: daysIds, over: over, fixed: fixed, confirmed: {} };
+      return { days: daysIds, over: over, fixed: fixed, confirmed: {}, week: WEEK0 };
     };
     const plan = s.plan;
     const capOf = (sh, i) => ((i !== undefined && (s.offDays || {})[addDays(WEEK0, i)]) ? 0 : (!sh ? 0 : (sh.repos ? 6 : 3)));
@@ -489,6 +536,7 @@ class Component extends DCLogic {
     const isFixed = (e) => !!(plan && plan.fixed[e.pid]);
     const isConf = (e) => !!(plan && plan.confirmed && plan.confirmed[e.pid]);
     let planDays = [], overflowShown = [], overflowCount = 0;
+    let feysWeekH = 0, overloadDays = 0;
     if (plan) {
       planDays = plan.days.map((ids, i) => {
         const sh = s.shifts[i];
@@ -501,12 +549,15 @@ class Component extends DCLogic {
         items.forEach((e) => { if (isFixed(e) && sh && !sh.repos && sh.e >= 19) conflict = 'Attention : tu travailles le soir ce jour-là.'; });
         const iso = addDays(WEEK0, i);
         const nb = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+        items.forEach((e) => { if (!isFixed(e) && e.t.amasId === 'feys') feysWeekH += e.h; });
+        if (usedH > cap + 0.01) overloadDays++;
         return {
           label: fmt(iso),
           shiftLabel: sh ? (sh.repos ? 'Repos' : 'Travail ' + shiftText(sh) + ' · ' + freeText(sh)) : 'Planning non saisi',
           capLabel: sh ? nb(usedH) + ' h / ' + cap + ' h · ' + nb(confH) + ' h confirmées · reste ' + nb(Math.max(0, cap - confH)) + ' h' : '—',
           capStyle: 'font-size: 12px; font-weight: 700; color: ' + (usedH > cap ? '#a3184a' : '#4a4e63'),
           hasConflict: !!conflict, conflict: conflict, empty: items.length === 0 && !off,
+          hasOverload: usedH > cap + 0.01, overloadTxt: '⚠️ Journée chargée : ' + nb(usedH) + ' h de tâches pour ' + nb(cap) + ' h disponibles' + (cap === 0 ? ' (jour sans temps libre prévu)' : '') + '. Déplace ou raccourcis un bloc.',
           isOff: off, offStyle: chip(off).replace('min-height: 40px', 'min-height: 34px'), offLabel: off ? 'Journée off ✓' : 'Journée off', toggleOff: () => toggleOff(i),
           items: items.map((e) => ({
             est: isFixed(e) ? 'fixe' : (e.k ? estTxt(e.h) : estTxt(typeof e.t.est === 'number' || e.t.est === 'NE' ? e.t.est : estNum(e.t))),
@@ -1329,6 +1380,30 @@ class Component extends DCLogic {
       return acc;
     }, 0) * 100) / 100;
     const triLabel = triBal > 0 ? 'La coloc te doit ' + eur(triBal) : (triBal < 0 ? 'Tu dois ' + eur(-triBal) + ' à la coloc' : 'Tricount à l’équilibre');
+    // Catégorie automatique d'une dépense d'après son libellé : tes règles, puis ce que tu as déjà classé, puis des règles générales
+    const normL = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\b(de|du|la|le|les|au|aux|a|avec|pour|et|en|x?\d+)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const hasEnv = (id) => CF.envs.some((e) => e.id === id);
+    const guessEnv = (label) => {
+      const l = normL(label); if (l.length < 3) return '';
+      const RULES = [[/boisson.*(taf|travail|boulot)/, 'plaisirs'], [/peage/, 'sorties']];
+      for (const r of RULES) if (r[0].test(l) && hasEnv(r[1])) return r[1];
+      const past = CF.mvts.filter((m) => m.kind === 'out' && m.env && !m.tricount).slice().reverse();
+      const ex = past.find((m) => normL(m.label) === l); if (ex) return ex.env;
+      const w = l.split(' ')[0];
+      const pre = past.filter((m) => normL(m.label).split(' ')[0] === w);
+      if (w.length >= 4 && pre.length >= 2) { const cnt = {}; pre.forEach((m) => { cnt[m.env] = (cnt[m.env] || 0) + 1; }); const best = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0]; if (cnt[best] / pre.length >= 0.6) return best; }
+      const GEN = [[/loyer|edf|engie|charges/, 'loyer'], [/essence|carburant|stationnement|parking|garage|vidange|pneu|controle technique/, 'voiture'], [/navigo|ratp|sncf|uber|bolt|velib|ticket metro/, 'transp'],
+        [/spotify|netflix|deezer|abonnement|forfait|fibre|free|sfr|bouygues|orange|icloud|claude/, 'abo'], [/pharma|medecin|doctolib|dentiste|mutuelle/, 'sante'],
+        [/clope|tabac|cbd|feuille|filtre|briquet/, 'tabac'], [/kdo|cadeau|anniv/, 'cadeaux'], [/resto|restau|mcdo|burger|kebab|bar|verre|cine|concert|soiree/, 'sorties'],
+        [/courses|carrefour|franprix|monoprix|lidl|g20|picard|auchan|leclerc/, 'courses']];
+      for (const r of GEN) if (r[0].test(l) && hasEnv(r[1])) return r[1];
+      return '';
+    };
+    // Alerte quand le compte courant passe sous un seuil
+    const bnpAcc = CF.accounts.find((a) => a.id === 'bnp');
+    const bnpBal = bnpAcc && known(bnpAcc) ? balOf(bnpAcc) : null;
+    const bnpTh = typeof CF.bnpAlert === 'number' ? CF.bnpAlert : 20;
+    const bnpLow = bnpBal !== null && bnpTh > 0 && bnpBal < bnpTh;
     const nextSeq = () => (this.state.coffre.seq || 0) + 1;
     const fieldDefaults = { kind: 'out', amount: '', label: '', date: TODAY, acc: 'bnp', to: 'cash', env: '', src: 'salaire', sens: 'dette', who: '', recur: '', target: '', liquid: true, dir: 'add', shared: false, share: '', triDir: 'in' };
     const openForm = (f) => this.setState({ cfForm: Object.assign({}, fieldDefaults, (f.mode === 'debt' || f.mode === 'up') ? { date: '' } : {}, f.mode === 'up' && !f.id ? { acc: '' } : {}, f) });
@@ -1535,7 +1610,7 @@ class Component extends DCLogic {
         kindChips: isMv && !F.id ? [['out', 'Dépense'], ['in', 'Revenu'], ['move', 'Virement']].map((o) => ({ l: o[1], style: chip(F.kind === o[0]), pick: () => fset({ kind: o[0] }) })) : [],
         hasKind: isMv && !F.id,
         showAmount: !!amountLabel, amountLabel: amountLabel || '', amount: F.amount, onAmount: (ev) => fset({ amount: ev.target.value }),
-        showLabel: !!labelLabel, labelLabel: labelLabel || '', label: F.label || '', onLabel: (ev) => fset({ label: ev.target.value }),
+        showLabel: !!labelLabel, labelLabel: labelLabel || '', label: F.label || '', onLabel: (ev) => { const v = ev.target.value; const g = (isMv && F.kind === 'out' && !F.envManual && !F.id) ? guessEnv(v) : ''; fset(g ? { label: v, env: g, envAuto: true } : (F.envAuto && !F.envManual ? { label: v, env: '', envAuto: false } : { label: v })); },
         labelPh: { mv: F.kind === 'in' ? 'Ex. : salaire de novembre' : 'Ex. : Carrefour, Navigo…', env: 'Ex. : Courses', pot: 'Ex. : Vacances', debt: 'Ex. : avance pour le resto', up: 'Ex. : abonnement Spotify', acc: 'Ex. : Livret A' }[F.mode] || '',
         showDate: ['mv', 'debt', 'up', 'tri'].indexOf(F.mode) >= 0, dateLabel: F.mode === 'mv' ? 'Date' : (F.mode === 'debt' ? 'À rembourser pour le (optionnel)' : 'Date prévue (optionnelle)'), date: F.date || '', onDate: (ev) => fset({ date: ev.target.value }),
         showAcc: isMv || isTri || F.mode === 'up', accLabel: isMv && F.kind === 'move' ? 'Depuis' : ((isMv && F.kind === 'in') || (isTri && F.triDir === 'in') ? 'Sur quel compte ?' : 'Payé avec'),
@@ -1545,7 +1620,8 @@ class Component extends DCLogic {
         shareHint: 'Ta part (laisse vide pour la moitié' + (num(F.amount) ? ' : ' + eur(Math.round(num(F.amount) / 2 * 100) / 100) : '') + '). Seule ta part compte dans tes enveloppes ; le reste s’ajoute à ce que la coloc te doit.',
         showTriDir: isTri, triChips: [['in', 'La coloc me rembourse'], ['out', 'Je rembourse la coloc']].map((o) => ({ l: o[1], style: chip(F.triDir === o[0]), pick: () => fset({ triDir: o[0] }) })),
         showTo: isMv && F.kind === 'move', toChips: CF.accounts.map((a) => ({ l: a.name, style: chip(F.to === a.id, '#1d1d2b'), pick: () => fset({ to: a.id }) })),
-        showEnv: (isMv && F.kind === 'out') || F.mode === 'up', envChips: CF.envs.map((e) => ({ l: e.name, style: chip(F.env === e.id, '#5a3db3'), pick: () => fset({ env: e.id }) })),
+        showEnv: (isMv && F.kind === 'out') || F.mode === 'up', envChips: CF.envs.map((e) => ({ l: e.name, style: chip(F.env === e.id, '#5a3db3'), pick: () => fset({ env: e.id, envManual: true, envAuto: false }) })),
+        envAutoHint: F.envAuto && !F.envManual && F.env ? 'Catégorie proposée automatiquement d’après le libellé : « ' + envName(F.env) + ' ». Touche une autre enveloppe si elle ne convient pas.' : '', hasEnvAuto: !!(F.envAuto && !F.envManual && F.env),
         showSrc: isMv && F.kind === 'in', srcChips: SRC.map((o) => ({ l: o[1], style: chip(F.src === o[0], '#1c6316'), pick: () => fset({ src: o[0] }) })),
         showWho: F.mode === 'debt', who: F.who || '', onWho: (ev) => fset({ who: ev.target.value }), whoLabel: F.sens === 'dette' ? 'À qui ?' : 'Qui ?',
         showSens: F.mode === 'debt', sensChips: [['dette', 'Je dois'], ['creance', 'On me doit']].map((o) => ({ l: o[1], style: chip(F.sens === o[0], '#a3184a'), pick: () => fset({ sens: o[0] }) })),
@@ -1572,6 +1648,10 @@ class Component extends DCLogic {
       tabs: CFTABS.map((o) => ({ l: o[1], style: chip(s.cfTab === o[0]).replace('min-height: 40px', 'min-height: 38px; white-space: nowrap; flex-shrink: 0'), pick: () => this.setState({ cfTab: o[0] }) })),
       isHome: s.cfTab === 'home', isMv: s.cfTab === 'mv', isEnv: s.cfTab === 'env', isPots: s.cfTab === 'pots', isDebts: s.cfTab === 'debts', isUp: s.cfTab === 'up', isReport: s.cfTab === 'report',
       liquid: eur(liquid), liquidNeg: liquid < 0,
+      bnpLow: bnpLow, bnpTxt: (bnpAcc ? bnpAcc.name : 'Compte courant') + ' : ' + eur(bnpBal || 0) + ', sous ton seuil d’alerte de ' + eur(bnpTh) + '.',
+      bnpThLabel: 'Alerte ' + (bnpAcc ? bnpAcc.name : 'compte courant') + ' : ' + (bnpTh > 0 ? 'sous ' + eur(bnpTh) : 'désactivée'),
+      bnpThChips: [0, 20, 50, 100, 200].map((v) => ({ l: v ? v + ' €' : 'Off', style: chip(bnpTh === v).replace('min-height: 40px', 'min-height: 34px'), pick: () => this.setState({ coffre: Object.assign({}, this.state.coffre, { bnpAlert: v }) }) })),
+      bnpSetOpen: !!s.bnpSetOpen, bnpSetToggle: () => this.setState({ bnpSetOpen: !this.state.bnpSetOpen }),
       heroSub: 'Sur les comptes : ' + eur(total) + (reserved ? ' · mis de côté : ' + eur(reserved) : ''),
       heroAfter: upMonthSum ? 'Après les dépenses prévues d’ici fin ' + MOIS[parseInt(monthKey.slice(5, 7), 10) - 1] + ' : ' + eur(liquid - upMonthSum) : 'Aucune dépense chiffrée prévue d’ici la fin du mois',
       heroDebts: [(iOwe || owedMe) ? 'Tu dois ' + eur(iOwe) + ' · on te doit ' + eur(owedMe) : '', triBal ? 'Tricount : ' + triLabel.toLowerCase() : ''].filter((x) => !!x).join(' · '),
@@ -1763,7 +1843,7 @@ class Component extends DCLogic {
       notePointCopyLabel: s.notePointCopied ? 'Copié ✓ — colle-le dans une conversation avec Claude' : 'Copier pour Claude'
     };
     // ---------- Vue d'aujourd'hui : blocs affichables + agenda (lisible d'un coup d'œil, sans défilement)
-    const TV_BLOCKS = [['prio', 'Priorités'], ['where', 'Je suis…'], ['agenda', 'Agenda'], ['prevu', 'Prévu aujourd’hui'], ['habits', 'Habitudes'], ['planning', 'Planning de la semaine'], ['recap', 'Récap'], ['echeances', 'Échéances'], ['relances', 'Relances'], ['reste', 'Reste à planifier']];
+    const TV_BLOCKS = [['prio', 'Priorités'], ['where', 'Je suis…'], ['agenda', 'Agenda'], ['prevu', 'Prévu aujourd’hui'], ['habits', 'Habitudes'], ['planning', 'Planning de la semaine'], ['missed', 'Pas fait'], ['recap', 'Récap'], ['echeances', 'Échéances'], ['relances', 'Relances'], ['reste', 'Reste à planifier']];
     const tvHidden = Object.assign({ prio: true }, s.todayHidden || {}); // les priorités sont masquées tant que tu ne les affiches pas
     const tv = {}; TV_BLOCKS.forEach((b) => { tv[b[0]] = !tvHidden[b[0]]; });
     const WIDE = typeof window !== 'undefined' && window.innerWidth >= 1000; // ordinateur : agenda de la semaine à droite
@@ -1900,6 +1980,7 @@ class Component extends DCLogic {
       }
       // 6) rappels « dans 1 h / 4 h » de la boîte aux lettres
       Object.entries(s.snooze || {}).forEach(([k, v]) => { if (v > nowMs - 3 * 3600000) notifPlan.push({ k: 'rappel-' + k + '-' + v, at: new Date(v).toISOString(), title: 'Rappel', body: (s.snoozeTxt || {})[k] || 'Une question t’attend dans la boîte aux lettres.' }); });
+      if (bnpLow) { const hr = _now.getHours() + _now.getMinutes() / 60; const slot = hr < 8 ? 8 : Math.min(22, Math.floor(hr / 2) * 2); push('bnp-bas-' + TODAY, TODAY, slot, 'Coffre · compte courant bas', (bnpAcc ? bnpAcc.name : 'Compte courant') + ' : ' + eur(bnpBal) + ' (seuil ' + eur(bnpTh) + ')'); }
       notifPlan.sort((x, y) => (x.at < y.at ? -1 : 1));
     } catch (e) { /* le programme ne doit jamais bloquer l'affichage */ }
     const npJson = JSON.stringify(notifPlan);
@@ -2084,31 +2165,72 @@ class Component extends DCLogic {
         };
       }),
       forceSync: () => { if (!window.superamaSync) return; this.setState({ logoMenu: false, toast: 'Synchronisation…' }); window.superamaSync.force().then((m) => this.setState({ toast: m })); },
+      ...(() => {
+        const curIdx = diff(TODAY) - diff(WEEK0);
+        const cur = (s.plan && (s.plan.week || WEEK0) === WEEK0) ? missedOf(s.plan, curIdx) : (s.plan && s.plan.week && s.plan.week < WEEK0 ? missedOf(s.plan, 7) : []);
+        const prev = (s.missedPrev && s.missedPrev.week === addDays(WEEK0, -7)) ? s.missedPrev.items : [];
+        const seen = s.missedSeen || {};
+        const all2 = [], ids = {};
+        cur.concat(prev).forEach((m) => { const t = byId[m.id]; if (!t || t.isDone || ids[m.id] || seen[m.id + '|' + m.day]) return; ids[m.id] = true; all2.push(m); });
+        all2.sort((a2, b2) => (a2.day < b2.day ? 1 : -1));
+        const rest = []; for (let d = addDays(TODAY, 2); d <= addDays(WEEK0, 6); d = addDays(d, 1)) rest.push(d);
+        return {
+          chipOn: chip(true).replace('min-height: 40px', 'min-height: 36px'), chipOff: chip(false).replace('min-height: 40px', 'min-height: 36px'),
+          missedCount: all2.length, hasMissed: all2.length > 0, missedOpen: !!s.missedOpen,
+          missedToggle: () => this.setState({ missedOpen: !this.state.missedOpen }),
+          missedTitle: all2.length + ' tâche' + (all2.length > 1 ? 's' : '') + ' pas faite' + (all2.length > 1 ? 's' : '') + ' ces derniers jours',
+          missedItems: all2.map((m) => {
+            const t = byId[m.id], am = AM.find((a2) => a2.id === t.amasId);
+            return {
+              t: t.t, where: (am ? am.name.toUpperCase() + ' › ' : '') + (t.projName || '') + ' · prévue ' + fmt(m.day).toLowerCase(),
+              today: () => urgentTo(m.id, TODAY, sessOf(t) ? 1 : 0), tomorrow: () => urgentTo(m.id, addDays(TODAY, 1), sessOf(t) ? 1 : 0),
+              others: rest.map((d) => ({ l: WD[toD(d).getDay()].replace('.', '') + ' ' + toD(d).getDate(), pick: () => urgentTo(m.id, d, sessOf(t) ? 1 : 0) })),
+              hasOthers: rest.length > 0,
+              newDate: () => this.setState({ sheet: m.id, sheetAmas: null, pre: '' }),
+              drop: () => this.setState({ missedSeen: Object.assign({}, this.state.missedSeen || {}, { [m.id + '|' + m.day]: true }), toast: 'Retirée de la liste (la tâche reste dans son projet).' })
+            };
+          })
+        };
+      })(),
       tv: tv, ag: ag, tvOpen: !!s.tvOpen, tvToggle: () => this.setState({ tvOpen: !this.state.tvOpen }), tvToggleLabel: s.tvOpen ? 'Terminé' : 'Gérer la vue',
       tvChips: TV_BLOCKS.map((b) => ({ l: b[1], style: chip(tv[b[0]]), pick: () => this.setState({ todayHidden: Object.assign({}, this.state.todayHidden || {}, { [b[0]]: !!tv[b[0]] }) }) })),
       bSante: bSante, bLoad: bLoad, loadNote: loadNote, bSleepShown: s.sleepAll ? bSleep : bSleep.slice(0, 5), noSleep: bSleep.length === 0, sleepMore: bSleep.length > 5, sleepMoreLabel: s.sleepAll ? 'Voir moins' : 'Voir les ' + bSleep.length + ' projets', toggleSleepAll: () => this.setState({ sleepAll: !this.state.sleepAll }), bFrise: bFrise, bCoffre: bCoffre, bCoffreOn: bCoffreOn,
       planWeekLabel: 'Semaine du ' + fmt(WEEK0).slice(-5) + ' au ' + fmt(addDays(WEEK0, 6)).slice(-5), planTitle: 'Proposition pour la semaine du ' + fmt(WEEK0).slice(-5),
       planningIntro: shiftsSet ? 'Planning saisi. Vérifie tes horaires, puis demande une proposition d’organisation.' : 'Ton planning de la semaine prochaine est arrivé : saisis-le pour voir tes créneaux libres.',
-      planningOpen: s.planningOpen, planningBtn: s.planningOpen ? 'Fermer la saisie' : 'Saisir mes horaires',
-      togglePlanning: () => this.setState({ planningOpen: !this.state.planningOpen, editDay: this.state.planningOpen ? null : 0 }),
-      days: days, editing: s.editDay !== null, editLabel: s.editDay !== null ? fmt(addDays(WEEK0, s.editDay)) : '', presets: presets,
+      planningOpen: s.planningOpen, planningBtn: s.planningOpen ? 'Fermer la saisie' : (shiftsSet ? 'Voir / modifier mes horaires' : 'Saisir mes horaires'),
+      shiftTabs: [['cur', 'Cette semaine (' + fmt(WEEK0).slice(-5) + ')'], ['next', 'Semaine prochaine (' + fmt(NEXT0).slice(-5) + ')']].map((o) => ({ l: o[1], style: chip((s.shiftsTarget || 'cur') === o[0]).replace('min-height: 40px', 'min-height: 38px'), pick: () => this.setState({ shiftsTarget: o[0], editDay: null }) })),
+      isNextTarget: forNext, notNextTarget: !forNext,
+      nextHint: 'Ces horaires seront repris automatiquement dimanche, quand la semaine du ' + fmt(NEXT0).slice(-5) + ' commencera à s’organiser.',
+      nextSetLabel: nextDays.some((x) => !!x) ? 'Horaires de la semaine prochaine saisis ✓' : 'Horaires de la semaine prochaine : pas encore saisis',
+      // bloc replié quand tout est fait : horaires saisis + organisation validée
+      weekCompact: !!(shiftsSet && plan && plan.accepted && (plan.week || WEEK0) === WEEK0 && s.planHidden && !s.planningOpen),
+      weekFull: !(shiftsSet && plan && plan.accepted && (plan.week || WEEK0) === WEEK0 && s.planHidden && !s.planningOpen),
+      openShifts: () => this.setState({ planningOpen: true, shiftsTarget: 'cur', editDay: null }),
+      openShiftsNext: () => this.setState({ planningOpen: true, shiftsTarget: 'next', editDay: null }),
+      togglePlanning: () => this.setState({ planningOpen: !this.state.planningOpen, editDay: this.state.planningOpen ? null : (shiftsSet ? null : 0) }),
+      days: days, editing: s.editDay !== null, editLabel: s.editDay !== null ? fmt(addDays(forNext ? NEXT0 : WEEK0, s.editDay)) : '', presets: presets,
       customS: s.customS, customE: s.customE,
       onCS: (e) => this.setState({ customS: e.target.value }), onCE: (e) => this.setState({ customE: e.target.value }),
       applyCustom: () => { const a = parseT(this.state.customS), b = parseT(this.state.customE); if (b > a) setShift(this.state.editDay, { s: a, e: b }); },
-      clearDay: () => { const next = this.state.shifts.slice(); next[this.state.editDay] = null; this.setState({ shifts: next }); },
+      clearDay: () => setShift(this.state.editDay, null),
       closeEdit: () => this.setState({ editDay: null }),
       proposeWeek: () => {
         if (!this.state.shifts.some((x) => !!x)) { this.setState({ planNeed: true }); return; }
         const p0 = this.state.plan;
+        if (p0 && p0.week && p0.week < WEEK0) this.setState({ missedPrev: { week: p0.week, items: missedOf(p0, 7) } });
         if (p0 && p0.accepted && (p0.week || WEEK0) === WEEK0) { this.setState({ planHidden: false, planningOpen: false, editDay: null, planNeed: false }); return; }
         this.setState({ plan: buildPlan(), planHidden: false, planningOpen: false, editDay: null, planNeed: false });
       },
       replan: () => this.setState({ plan: buildPlan(), planHidden: false, toast: 'Nouvelle proposition calculée (ton planning validé a été remplacé).' }),
       planAccepted: !!(plan && plan.accepted), planCollapsed: !!(plan && plan.accepted && s.planHidden),
-      openPlan: () => this.setState({ planHidden: false }),
+      openPlan: () => this.setState({ planHidden: false, planningOpen: false }),
+      planCollapsedAlone: !!(plan && plan.accepted && s.planHidden) && !(shiftsSet && (plan.week || WEEK0) === WEEK0 && !s.planningOpen),
       planSummary: plan && plan.accepted ? 'Validé le ' + fmt(plan.accepted) + ' · ' + plan.days.reduce((acc, d) => acc + d.length, 0) + ' éléments répartis sur la semaine' : '',
       acceptLabel: plan && plan.accepted ? 'Enregistrer les changements' : 'Valider ce planning',
       planNeedShifts: s.planNeed,
+      feysWarn: !!plan && feysWeekH < 2, feysTxt: 'FEYS : ' + String(Math.round(feysWeekH * 100) / 100).replace('.', ',') + ' h prévue(s) cette semaine, objectif 2 h minimum. Ajoute une tâche FEYS (Aujourd’hui › « Ajouter au planning ») ou relance la proposition.',
+      feysOk: !!plan && feysWeekH >= 2, feysOkTxt: 'FEYS : ' + String(Math.round(feysWeekH * 100) / 100).replace('.', ',') + ' h prévues ✓ (objectif 2 h)',
+      overloadWarn: overloadDays > 0, overloadTxt: overloadDays + ' jour' + (overloadDays > 1 ? 's' : '') + ' semble' + (overloadDays > 1 ? 'nt' : '') + ' trop chargé' + (overloadDays > 1 ? 's' : '') + ' (plus de tâches que de temps libre).',
       planShown: !!plan && !(plan.accepted && s.planHidden), planDays: planDays, hasOverflow: overflowCount > 0, overflowCount: overflowCount, overflowShown: overflowShown, overflowMore: overflowCount > 6, overflowRest: Math.max(0, overflowCount - 6), overflowToggle: () => this.setState({ overAll: !this.state.overAll }), overflowToggleLabel: s.overAll ? 'Voir moins' : 'Voir les ' + overflowCount + ' tâches à repousser',
       othersOpen: !!s.othersOpen, othersToggle: () => this.setState({ othersOpen: !this.state.othersOpen }), othersToggleLabel: (s.othersOpen ? 'Masquer' : 'Voir') + ' les autres tâches (' + otherCount + ')',
       otherGroups: otherGroups, othersSearch: s.othersSearch || '', onOthersSearch: (ev) => this.setState({ othersSearch: ev.target.value }), noOthers: !!s.othersOpen && otherGroups.length === 0,
