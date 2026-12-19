@@ -289,6 +289,14 @@ input,textarea{font-size:16px}
 <span style="font-size: 15px; font-weight: 700">{{h.name}}</span>
 <span style="font-size: 12px; color: #4a4e63">{{h.freqLabel}} · {{h.progress}}</span>
 <span style="{{h.streakStyle}}">{{h.streak}}</span>
+<sc-if value="{{h.paused}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #1f4f99">{{h.pauseTxt}}</span></sc-if>
+<sc-if value="{{habitEdit}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<sc-if value="{{h.paused}}" hint-placeholder-val="{{ false }}"><button onClick="{{h.resume}}" style="min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #b9cbe8; background: #ffffff; font-size: 12px; font-weight: 700; color: #1f4f99">Reprendre maintenant</button></sc-if>
+<sc-if value="{{h.notPaused}}" hint-placeholder-val="{{ true }}"><button onClick="{{h.togglePause}}" style="min-height: 34px; padding: 4px 10px; border-radius: 8px; border: 1px solid #b9cbe8; background: #ffffff; font-size: 12px; font-weight: 700; color: #1f4f99">⏸ Mettre en pause</button></sc-if>
+</span>
+<sc-if value="{{h.pauseOpen}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><label style="font-size: 12px; font-weight: 700; color: #3b3f52">Reprendre après le <input type="date" value="{{h.pauseDate}}" onChange="{{h.onPauseDate}}" style="min-height: 36px; font-size: 14px; padding: 4px 6px; border-radius: 8px; border: 1.5px solid #c9ccd8"></label><button onClick="{{h.doPause}}" style="min-height: 34px; padding: 4px 10px; border-radius: 8px; border: none; background: #1f4f99; color: #ffffff; font-size: 12px; font-weight: 800">OK</button></span></sc-if>
+</sc-if>
 <sc-if value="{{habitEdit}}" hint-placeholder-val="{{ false }}">
 <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #3b3f52">Commencée le <input type="date" value="{{h.since}}" onChange="{{h.onSince}}" style="min-height: 36px; font-size: 14px; padding: 4px 6px; border-radius: 8px; border: 1.5px solid #c9ccd8; background: #fafbfd; color: #1d1d2b"></label>
 </sc-if>
@@ -1485,27 +1493,49 @@ input,textarea{font-size:16px}
 <button onClick="{{cf.addIn}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #b9dcb4; background: #eef7ec; color: #1c6316; font-size: 14px; font-weight: 800">+ Revenu</button>
 <button onClick="{{cf.addMove}}" style="min-height: 46px; border-radius: 12px; border: 1.5px solid #d3d6e1; background: #ffffff; color: #2b2e3d; font-size: 14px; font-weight: 800">⇄ Virement</button>
 </div>
+<div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex-shrink: 0"><sc-for list="{{cf.mvAccChips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.l}}</button></sc-for></div>
+<sc-if value="{{cf.hasMvAccInfo}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; font-weight: 700; color: #3b3f52">{{cf.mvAccInfo}}</div></sc-if>
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
 <sc-if value="{{cf.noMv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #4a4e63">Aucun mouvement pour l’instant.</span></sc-if>
-<sc-for list="{{cf.mvRows}}" as="m" hint-placeholder-count="4">
+<sc-for list="{{cf.mvDays}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: #f3f4f8">
+<span style="font-size: 12px; font-weight: 800; color: #3b3f52; text-transform: uppercase; letter-spacing: 0.4px">{{g.title}}</span><span style="{{g.totStyle}}">{{g.total}}</span>
+</div>
+<sc-for list="{{g.rows}}" as="m" hint-placeholder-count="2">
 <button onClick="{{m.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 6px 0; border-bottom: 1px solid #eef0f5">
-<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span><sc-if value="{{m.hasLink}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #1f4f99">{{m.linkTxt}}</span></sc-if></span>
 <span style="{{m.amtStyle}}">{{m.amt}}</span>
 </button>
 </sc-for>
+</sc-for>
+<sc-if value="{{cf.noMvFiltered}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #4a4e63">Aucun mouvement sur ce compte.</span></sc-if>
 </section>
 </sc-if>
 </sc-if>
 
 <sc-if value="{{cf.isEnv}}" hint-placeholder-val="{{ false }}">
-<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">{{cf.envMonth}}. Touche une enveloppe pour la renommer ou lui donner un budget mensuel.</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">{{cf.envMonth}}. Touche une enveloppe pour voir ses dépenses du mois, la renommer ou lui donner un budget.</div>
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{cf.envRows}}" as="e" hint-placeholder-count="5">
-<button onClick="{{e.edit}}" style="text-align: left; display: flex; flex-direction: column; gap: 4px; border: none; background: none; padding: 0">
-<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 700; color: #1d1d2b">{{e.name}}</span><span style="font-weight: 800; color: #1d1d2b">{{e.spent}}</span></span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<button onClick="{{e.toggle}}" style="text-align: left; display: flex; flex-direction: column; gap: 4px; border: none; background: none; padding: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 700; color: #1d1d2b">{{e.name}}</span><span style="font-weight: 800; color: #1d1d2b">{{e.spent}} <span style="color: #8b8fa3; margin-left: 6px">{{e.arrow}}</span></span></span>
 <span style="display: block; width: 100%; height: 8px; background: #eceef4; border-radius: 999px; overflow: hidden"><span style="{{e.bar}}"></span></span>
 <span style="font-size: 11px; color: #5f6377">{{e.info}}</span>
 </button>
+<sc-if value="{{e.open}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; flex-direction: column; gap: 2px; background: #f7f8fb; border-radius: 12px; padding: 6px 10px">
+<sc-if value="{{e.noMv}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #4a4e63; padding: 6px 0">Aucune dépense ce mois-ci.</span></sc-if>
+<sc-for list="{{e.mv}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.edit}}" style="text-align: left; display: flex; justify-content: space-between; gap: 10px; border: none; background: none; padding: 6px 0; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{m.t}}</span><span style="font-size: 12px; color: #4a4e63">{{m.sub}}</span><sc-if value="{{m.hasLink}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #1f4f99">{{m.linkTxt}}</span></sc-if></span>
+<span style="{{m.amtStyle}}">{{m.amt}}</span>
+</button>
+</sc-for>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 0"><button onClick="{{e.add}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #e8b8cb; background: #fdf0f4; color: #a3184a; font-size: 12px; font-weight: 800">− Dépense ici</button><button onClick="{{e.edit}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; color: #3b3f52; font-size: 12px; font-weight: 700">Renommer / budget</button></div>
+</div>
+</sc-if>
+</div>
 </sc-for>
 </section>
 <button onClick="{{cf.addEnv}}" style="{{btnSecondary}}">+ Nouvelle enveloppe</button>
@@ -1558,13 +1588,39 @@ input,textarea{font-size:16px}
 </sc-if>
 
 <sc-if value="{{cf.isUp}}" hint-placeholder-val="{{ false }}">
-<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Abonnements, factures, cadeaux, réparations… « Payée » note la dépense ; si elle se répète, elle passe à la prochaine échéance.</div>
+<div style="font-size: 13px; color: #4a4e63; line-height: 1.45">Abonnements, factures, cadeaux, réparations… « Payée » note la dépense ; si elle se répète, elle passe à la prochaine échéance. Touche une ligne pour y relier plusieurs dépenses (ex. un cadeau par personne).</div>
 <section style="background: #ffffff; border: 1px solid #e4e6ee; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{cf.upRows}}" as="u" hint-placeholder-count="4">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef0f5">
-<button onClick="{{u.edit}}" style="text-align: left; flex: 1; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 12px; color: #4a4e63">{{u.sub}} · {{u.amt}} · {{u.accTxt}}</span></button>
-<button onClick="{{u.pay}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 800; color: #a3184a">Payée</button>
+<button onClick="{{u.toggle}}" style="text-align: left; flex: 1; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">{{u.t}}</span><span style="font-size: 12px; color: #4a4e63">{{u.sub}} · {{u.amt}} · {{u.accTxt}}</span></button>
+<button onClick="{{u.pay}}" style="min-height: 36px; padding: 4px 10px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; font-size: 12px; font-weight: 800; color: #a3184a">{{u.payLabel}}</button>
 </div>
+<sc-if value="{{u.open}}" hint-placeholder-val="{{ false }}">
+<div class="sup-fade" style="display: flex; flex-direction: column; gap: 6px; background: #f7f8fb; border-radius: 12px; padding: 10px 12px; margin-bottom: 4px">
+<sc-if value="{{u.hasLinked}}" hint-placeholder-val="{{ false }}">
+<span style="{{u.progStyle}}">{{u.progress}}</span>
+<span style="display: block; width: 100%; height: 6px; background: #e4e6ee; border-radius: 999px; overflow: hidden"><span style="{{u.bar}}"></span></span>
+<sc-for list="{{u.linked}}" as="l" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #eceef4">
+<span style="display: flex; flex-direction: column; gap: 1px; flex: 1"><span style="font-size: 13px; font-weight: 700; color: #1d1d2b">{{l.t}}</span><span style="font-size: 11px; color: #5f6377">{{l.sub}}</span></span>
+<span style="font-size: 13px; font-weight: 800; color: #a3184a; white-space: nowrap">{{l.amt}}</span>
+<button onClick="{{l.unlink}}" aria-label="Délier cette dépense" style="min-height: 32px; min-width: 32px; border: none; background: none; color: #8b8fa3; font-size: 16px">✕</button>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{u.noLinked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #4a4e63; line-height: 1.4">Tu peux noter ici les dépenses qui font partie de ce budget prévu (ex. un cadeau par personne). Elles comptent dans le montant prévu, sans doublon.</span></sc-if>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button onClick="{{u.addPart}}" style="min-height: 38px; padding: 4px 12px; border-radius: 10px; border: none; background: #a3184a; color: #ffffff; font-size: 13px; font-weight: 800">+ Dépense liée</button>
+<button onClick="{{u.toggleLink}}" style="min-height: 38px; padding: 4px 12px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; color: #3b3f52; font-size: 13px; font-weight: 700">Relier une dépense déjà notée</button>
+<sc-if value="{{u.hasLinked}}" hint-placeholder-val="{{ false }}"><button onClick="{{u.close}}" style="min-height: 38px; padding: 4px 12px; border-radius: 10px; border: 1px solid #b9dcb4; background: #eef7ec; color: #1c6316; font-size: 13px; font-weight: 800">Clôturer</button></sc-if>
+<button onClick="{{u.edit}}" style="min-height: 38px; padding: 4px 12px; border-radius: 10px; border: 1px solid #d3d6e1; background: #ffffff; color: #3b3f52; font-size: 13px; font-weight: 700">Modifier</button>
+</div>
+<sc-if value="{{u.linkOpen}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; font-weight: 800; color: #3b3f52">Dépenses des 45 derniers jours (même enveloppe en premier) :</span>
+<sc-for list="{{u.cands}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="text-align: left; display: flex; flex-direction: column; gap: 1px; border: 1px solid #e4e6ee; background: #ffffff; border-radius: 10px; padding: 6px 10px"><span style="font-size: 13px; font-weight: 700; color: #1d1d2b">{{c.t}}</span><span style="font-size: 11px; color: #5f6377">{{c.sub}}</span></button></sc-for>
+</sc-if>
+</div>
+</sc-if>
 </sc-for>
 </section>
 <button onClick="{{cf.addUp}}" style="{{btnSecondary}}">+ Nouvelle dépense prévue</button>

@@ -163,6 +163,8 @@ class Component extends DCLogic {
     const _now = new Date();
     const _iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const TODAY = _iso(_now);
+    const habPaused = (h) => !!h.pausedUntil && TODAY <= h.pausedUntil;
+    const habActive = (this.state.habits || []).filter((h) => !habPaused(h));
     const _mon = new Date(_now.getFullYear(), _now.getMonth(), _now.getDate() - ((_now.getDay() + 6) % 7));
     const WEEK_START = _iso(_mon);
     const LAST_WEEK = _iso(new Date(_mon.getFullYear(), _mon.getMonth(), _mon.getDate() - 7));
@@ -670,7 +672,7 @@ class Component extends DCLogic {
         qOpt('Garder le ' + (t.due ? fmt(t.due) : '—'), () => setAns('dc-' + t.id))
       ]));
     });
-    (s.habits || []).filter((h) => h.per >= 7).forEach((h) => {
+    (s.habits || []).filter((h) => h.per >= 7 && !habPaused(h)).forEach((h) => {
       const y = addDays(TODAY, -1); const k = 'haby-' + h.id + '-' + y;
       if (((s.habitLog || {})[h.id] || []).indexOf(y) >= 0 || ans[k] || y < (h.track || TODAY)) return;
       mailQs.push(q0('As-tu fait « ' + h.name + ' » hier (' + fmt(y) + ') ? Ta série en dépend.', [
@@ -678,7 +680,7 @@ class Component extends DCLogic {
         qOpt('Non', () => setAns(k))
       ]));
     });
-    (s.habits || []).forEach((h) => {
+    (s.habits || []).filter((h) => !habPaused(h)).forEach((h) => {
       const k = 'hab-' + h.id + '-' + TODAY;
       if (((s.habitLog || {})[h.id] || []).indexOf(TODAY) >= 0 || ans[k] || snoozed(k)) return;
       mailQs.push(q0('As-tu fait « ' + h.name + ' » aujourd’hui ?', [
@@ -1312,7 +1314,7 @@ class Component extends DCLogic {
       const n = Math.max(0, Math.round((diff(thisMon) - diff(startMon)) / 7)) + (curOk ? 1 : 0);
       return { n: n, big: String(n), bigUnit: n > 1 ? 'semaines' : 'semaine', small: '', label: n === 0 ? 'Pas encore de série : objectif à atteindre cette semaine' : 'Objectif tenu chaque semaine depuis le ' + fmtY2(startMon < since ? since : startMon) };
     };
-    const habitRows = (s.habits || []).map((h) => {
+    const habitRows = (s.habits || []).filter((h) => s.habitEdit || !habPaused(h)).map((h) => {
       const log = (s.habitLog || {})[h.id] || [];
       const n = weekDaysIso.filter((d) => log.indexOf(d) >= 0).length;
       const doneToday = log.indexOf(TODAY) >= 0;
@@ -1330,7 +1332,13 @@ class Component extends DCLogic {
         days: weekDaysIso.map((d) => { const on = log.indexOf(d) >= 0; const fut = d > TODAY; return { l: ['L', 'M', 'M', 'J', 'V', 'S', 'D'][weekDaysIso.indexOf(d)], aria: (on ? 'Décocher ' : 'Cocher ') + h.name + ' le ' + fmt(d), pick: () => { if (!fut) toggleHabit(h.id, d); }, style: 'width: 20px; height: 22px; padding: 0; border-radius: 6px; font-size: 10px; font-weight: 800; border: 1.5px solid ' + (on ? accent : '#d3d6e1') + '; background: ' + (on ? accent : (fut ? '#f3f4f8' : '#ffffff')) + '; color: ' + (on ? '#ffffff' : '#8b8fa3') + (fut ? '; opacity: 0.5' : '') }; }),
         dotsStyle: 'font-size: 12px; letter-spacing: 2px; color: ' + accent,
         bar: 'display: block; height: 100%; width: ' + Math.max(2, Math.min(100, Math.round(n / h.per * 100))) + '%; border-radius: 999px; background: ' + accent,
-        remove: () => this.setState({ habits: this.state.habits.filter((x) => x.id !== h.id) }), removeAria: 'Retirer l’habitude ' + h.name
+        remove: () => this.setState({ habits: this.state.habits.filter((x) => x.id !== h.id) }), removeAria: 'Retirer l’habitude ' + h.name,
+        paused: habPaused(h), notPaused: !habPaused(h), pauseTxt: habPaused(h) ? '⏸ En pause jusqu’au ' + fmt(h.pausedUntil) + ' (pas de questions ni de rappels)' : '',
+        pauseOpen: s.habPauseOpen === h.id, togglePause: () => this.setState({ habPauseOpen: this.state.habPauseOpen === h.id ? null : h.id }),
+        pauseDate: s.habPauseDate || '',
+        onPauseDate: (ev) => this.setState({ habPauseDate: ev.target.value }),
+        doPause: () => { const v = this.state.habPauseDate; if (!v || v < TODAY) { this.setState({ toast: 'Choisis une date de reprise à venir.' }); return; } this.setState({ habPauseOpen: null, habPauseDate: '', habits: this.state.habits.map((x) => (x.id === h.id ? Object.assign({}, x, { pausedUntil: v, track: addDays(v, 1) > (x.track || TODAY) ? addDays(v, 1) : x.track }) : x)), toast: '« ' + h.name + ' » en pause jusqu’au ' + fmt(v) + '.' }); },
+        resume: () => this.setState({ habits: this.state.habits.map((x) => (x.id === h.id ? Object.assign({}, x, { pausedUntil: null, track: TODAY }) : x)), toast: '« ' + h.name + ' » reprend aujourd’hui.' })
       };
     });
     // ---------- Archives
@@ -1367,8 +1375,12 @@ class Component extends DCLogic {
     const reserved = CF.pots.reduce((acc, p) => acc + (p.saved || 0), 0);
     const liquid = total - reserved;
     const upOpen = CF.ups.filter((u) => !u.done);
+    // Dépenses déjà notées et reliées à une dépense prévue (ex. plusieurs cadeaux pour « Kdo Noël famille »)
+    const linkedOf = (u) => CF.mvts.filter((m) => m.upId === u.id && (m.upDate || '') === (u.date || '') && m.kind === 'out');
+    const linkedSum = (u) => Math.round(linkedOf(u).reduce((acc, m) => acc + partOf(m), 0) * 100) / 100;
+    const upLeft = (u) => Math.max(0, (u.amount || 0) - linkedSum(u));
     const upMonth = upOpen.filter((u) => u.date && u.date < endOfMonth && u.amount);
-    const upMonthSum = upMonth.reduce((acc, u) => acc + u.amount, 0);
+    const upMonthSum = upMonth.reduce((acc, u) => acc + upLeft(u), 0);
     const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
     const monthLabel = (k) => MOIS[parseInt(k.slice(5, 7), 10) - 1] + ' ' + k.slice(0, 4);
     const spentIn = (envId, mk) => CF.mvts.filter((m) => m.kind === 'out' && !m.tricount && m.env === envId && m.date.slice(0, 7) === mk).reduce((acc, m) => acc + partOf(m), 0);
@@ -1440,7 +1452,8 @@ class Component extends DCLogic {
         const m = { kind: f.kind, amount: amt, label: (f.label || '').trim(), date: f.date || TODAY, acc: f.acc, to: f.kind === 'move' ? f.to : undefined, env: f.kind === 'out' ? (f.env || 'divers') : undefined, src: f.kind === 'in' ? f.src : undefined, shared: shareV !== undefined ? true : undefined, share: shareV };
         if (f.id) c.mvts = c.mvts.map((x) => (x.id === f.id ? Object.assign({}, x, m) : x));
         else { c.seq = (c.seq || 0) + 1; c.mvts = c.mvts.concat([Object.assign({ id: 'm' + Date.now(), seq: c.seq }, m)]); }
-        if (f.upId) c.ups = c.ups.map((u) => (u.id !== f.upId ? u : (normRec(u.recur) ? Object.assign({}, u, { date: advance(u.date || TODAY, u.recur, u.day), lastAmount: amt }) : Object.assign({}, u, { done: true }))));
+        if (f.upPart && !f.id) { const uu = c.ups.find((x) => x.id === f.upId); const last = c.mvts[c.mvts.length - 1]; if (uu && last) c.mvts = c.mvts.slice(0, -1).concat([Object.assign({}, last, { upId: uu.id, upDate: uu.date || '' })]); }
+        if (f.upId && !f.upPart) c.ups = c.ups.map((u) => (u.id !== f.upId ? u : (normRec(u.recur) ? Object.assign({}, u, { date: advance(u.date || TODAY, u.recur, u.day), lastAmount: amt }) : Object.assign({}, u, { done: true }))));
         if (f.kind === 'out' && !f.id && !f.upId && f.isRec && f.rec) {
           const day = parseInt(f.day, 10) || toD(m.date).getDate();
           c.ups = c.ups.concat([{ id: 'u' + Date.now(), label: m.label || envName(m.env), amount: amt, date: firstAfter(m.date, f.rec, day), recur: f.rec, day: f.rec === 'hebdo' ? null : day, variable: !!f.variable, env: m.env, acc: m.acc === 'tricount' ? 'bnp' : m.acc }]);
@@ -1498,14 +1511,26 @@ class Component extends DCLogic {
     };
     // Écran : onglets
     const CFTABS = [['home', 'Accueil'], ['mv', 'Mouvements'], ['env', 'Enveloppes'], ['pots', 'Cagnottes'], ['debts', 'Dettes'], ['up', 'À venir'], ['report', 'Bilan']];
+    const upLabelOf = (id) => { const u = CF.ups.find((x) => x.id === id); return u ? u.label : ''; };
     const mvRow = (m) => ({
       t: m.label || (m.kind === 'in' ? srcName(m.src) : (m.kind === 'out' ? envName(m.env) : 'Virement')),
       sub: fmt(m.date) + ' · ' + (m.kind === 'move' ? accName(m.acc) + ' → ' + accName(m.to) : (m.acc === 'tricount' ? 'payé par la coloc' : accName(m.acc)) + (m.tricount ? ' · Tricount' : ' · ' + (m.kind === 'in' ? srcName(m.src) : envName(m.env)))) + (m.shared ? ' · commune, ta part ' + eur(partOf(m)) : ''),
+      linkTxt: m.upId && upLabelOf(m.upId) ? '↳ prévu : ' + upLabelOf(m.upId) : '', hasLink: !!(m.upId && upLabelOf(m.upId)),
       amt: (m.kind === 'in' ? '+' : (m.kind === 'out' ? '−' : '')) + eur(m.amount).replace('−', ''),
       amtStyle: 'font-size: 15px; font-weight: 800; white-space: nowrap; color: ' + (m.kind === 'in' ? '#1c6316' : (m.kind === 'out' ? '#a3184a' : '#3b3f52')),
       edit: () => openForm({ mode: 'mv', id: m.id, kind: m.kind, amount: String(m.amount).replace('.', ','), label: m.label, date: m.date, acc: m.acc, to: m.to || 'cash', env: m.env || '', src: m.src || 'salaire', shared: !!m.shared, share: m.shared ? String(m.share).replace('.', ',') : '' })
     });
     const mvSorted = CF.mvts.slice().sort((x, y) => (x.date !== y.date ? (x.date < y.date ? 1 : -1) : y.seq - x.seq));
+    // Mouvements : filtre par compte / carte et regroupement par jour
+    const mvAcc = s.cfMvAcc || '';
+    const accUsed = CF.accounts.filter((a) => CF.mvts.some((m) => m.acc === a.id || m.to === a.id)).concat(CF.mvts.some((m) => m.acc === 'tricount') ? [{ id: 'tricount', name: 'Payé par la coloc' }] : []);
+    const mvFiltered = mvSorted.filter((m) => !mvAcc || m.acc === mvAcc || m.to === mvAcc);
+    const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    const dayTitle = (iso) => { const d = toD(iso); return (iso === TODAY ? 'Aujourd’hui · ' : (iso === addDays(TODAY, -1) ? 'Hier · ' : '')) + JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + (iso.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + iso.slice(0, 4) : ''); };
+    const mvGroups = [];
+    mvFiltered.forEach((m) => { let g = mvGroups[mvGroups.length - 1]; if (!g || g.iso !== m.date) { g = { iso: m.date, list: [] }; mvGroups.push(g); } g.list.push(m); });
+    const signed = (m) => (m.kind === 'in' ? m.amount : (m.kind === 'out' ? -partOf(m) : (mvAcc ? (m.to === mvAcc ? m.amount : -m.amount) : 0)));
+    const mvDays = mvGroups.map((g) => { const tot = Math.round(g.list.reduce((acc, m) => acc + signed(m), 0) * 100) / 100; return { title: dayTitle(g.iso), total: tot ? (tot > 0 ? '+' : '−') + eur(Math.abs(tot)) : '', totStyle: 'font-size: 12px; font-weight: 800; color: ' + (tot > 0 ? '#1c6316' : '#a3184a'), rows: g.list.map((m) => { const r = mvRow(m); r.sub = r.sub.replace(fmt(m.date) + ' · ', ''); return r; }) }; });
     const envRows = CF.envs.map((e) => {
       const sp = spentIn(e.id, monthKey);
       const pct = e.budget ? Math.round(sp / e.budget * 100) : 0;
@@ -1514,7 +1539,12 @@ class Component extends DCLogic {
         name: e.name, spent: eur0(sp), hasBudget: !!e.budget,
         info: e.budget ? eur0(sp) + ' sur ' + eur0(e.budget) + (over ? ' · dépassé de ' + eur0(sp - e.budget) : ' · reste ' + eur0(e.budget - sp)) : (sp ? eur0(sp) + ' dépensés · pas de budget' : 'Rien ce mois-ci · pas de budget'),
         bar: 'display: block; height: 100%; border-radius: 999px; width: ' + (e.budget ? Math.max(2, Math.min(100, pct)) : (sp ? 100 : 0)) + '%; background: ' + (over ? '#c2185b' : (e.budget ? accent : '#b9bdcc')),
-        edit: () => openForm({ mode: 'env', id: e.id, label: e.name, amount: e.budget ? String(e.budget).replace('.', ',') : '' })
+        edit: () => openForm({ mode: 'env', id: e.id, label: e.name, amount: e.budget ? String(e.budget).replace('.', ',') : '' }),
+        open: s.cfEnvOpen === e.id, toggle: () => this.setState({ cfEnvOpen: this.state.cfEnvOpen === e.id ? null : e.id }),
+        arrow: s.cfEnvOpen === e.id ? '▾' : '›',
+        mv: mvSorted.filter((m) => m.kind === 'out' && !m.tricount && m.env === e.id && m.date.slice(0, 7) === monthKey).map(mvRow),
+        noMv: !mvSorted.some((m) => m.kind === 'out' && !m.tricount && m.env === e.id && m.date.slice(0, 7) === monthKey),
+        add: () => openForm({ mode: 'mv', kind: 'out', env: e.id, envManual: true })
       };
     });
     const potRows = CF.pots.map((p) => ({
@@ -1533,11 +1563,29 @@ class Component extends DCLogic {
     const iOwe = debtsOpen.filter((d) => d.sens === 'dette').reduce((acc, d) => acc + d.amount, 0);
     const owedMe = debtsOpen.filter((d) => d.sens === 'creance').reduce((acc, d) => acc + d.amount, 0);
     const upSorted = upOpen.slice().sort((x, y) => ((x.date || '9999') < (y.date || '9999') ? -1 : 1));
+    const setUps = (fn, toast) => { const c = Object.assign({}, this.state.coffre); fn(c); this.setState(Object.assign({ coffre: c }, toast ? { toast: toast } : {})); };
+    const closeUp = (u) => setUps((c) => { const sp = linkedSum(u); c.ups = c.ups.map((x) => (x.id !== u.id ? x : (normRec(x.recur) ? Object.assign({}, x, { date: advance(x.date || TODAY, x.recur, x.day), lastAmount: sp || x.lastAmount }) : Object.assign({}, x, { done: true, spent: sp })))); }, '« ' + u.label + ' » clôturée' + (linkedSum(u) ? ' : ' + eur(linkedSum(u)) + ' dépensés pour ' + eur(u.amount || 0) + ' prévus.' : '.'));
     const upRow = (u) => ({
+      ...(() => {
+        const lk = linkedOf(u), sp = linkedSum(u), open = s.cfUpOpen === u.id;
+        const cands = CF.mvts.filter((m) => m.kind === 'out' && !m.tricount && !m.upId && m.date >= addDays(TODAY, -45)).sort((x, y) => (x.env === u.env) !== (y.env === u.env) ? (x.env === u.env ? -1 : 1) : (x.date < y.date ? 1 : -1)).slice(0, 12);
+        return {
+          open: open, toggle: () => this.setState({ cfUpOpen: open ? null : u.id, cfUpLink: false }),
+          hasLinked: lk.length > 0, noLinked: lk.length === 0,
+          progress: sp ? eur(sp) + ' déjà dépensés' + (u.amount ? ' sur ' + eur(u.amount) + ' · reste ' + eur(Math.max(0, u.amount - sp)) + (sp > u.amount ? ' (dépassé de ' + eur(sp - u.amount) + ')' : '') : '') : '',
+          progStyle: 'font-size: 12px; font-weight: 800; color: ' + (u.amount && sp > u.amount ? '#a3184a' : '#1c6316'),
+          bar: 'display: block; height: 100%; border-radius: 999px; width: ' + (u.amount ? Math.max(2, Math.min(100, Math.round(sp / u.amount * 100))) : 0) + '%; background: ' + (u.amount && sp > u.amount ? '#c2185b' : '#1c6316'),
+          linked: lk.map((m) => ({ t: m.label || envName(m.env), sub: fmt(m.date) + ' · ' + accName(m.acc), amt: '−' + eur(partOf(m)), unlink: () => setUps((c) => { c.mvts = c.mvts.map((x) => (x.id === m.id ? Object.assign({}, x, { upId: undefined, upDate: undefined }) : x)); }, 'Dépense déliée (elle reste dans tes mouvements).') })),
+          addPart: () => openForm({ mode: 'mv', kind: 'out', label: '', env: u.env || '', envManual: !!u.env, acc: u.acc || 'bnp', upId: u.id, upPart: true, upLabel: u.label, date: TODAY }),
+          linkOpen: open && !!s.cfUpLink, toggleLink: () => this.setState({ cfUpLink: !this.state.cfUpLink }), hasCands: cands.length > 0,
+          cands: cands.map((m) => ({ t: (m.label || envName(m.env)) + ' · ' + eur(partOf(m)), sub: fmt(m.date) + ' · ' + envName(m.env), pick: () => setUps((c) => { c.mvts = c.mvts.map((x) => (x.id === m.id ? Object.assign({}, x, { upId: u.id, upDate: u.date || '' }) : x)); }, 'Reliée à « ' + u.label + ' ».') })),
+          close: () => closeUp(u), payLabel: sp ? 'Clôturer' : 'Payée', payAct: sp ? () => closeUp(u) : null
+        };
+      })(),
       t: u.label, amt: u.amount ? (u.variable ? '≈ ' : '') + eur(u.amount) : 'montant à estimer',
       sub: (u.date ? fmt(u.date) : 'date à fixer') + (normRec(u.recur) ? ' · ' + recText(u) : '') + (u.variable ? ' · montant variable' : '') + ' · ' + envName(u.env),
       late: !!u.date && u.date < TODAY,
-      pay: () => openForm({ mode: 'mv', kind: 'out', amount: u.amount ? String(u.amount).replace('.', ',') : '', label: u.label, env: u.env, acc: u.acc || 'bnp', upId: u.id, upVariable: !!u.variable, date: u.date && u.date <= TODAY ? u.date : TODAY }),
+      pay: () => (linkedSum(u) ? closeUp(u) : openForm({ mode: 'mv', kind: 'out', amount: u.amount ? String(u.amount).replace('.', ',') : '', label: u.label, env: u.env, acc: u.acc || 'bnp', upId: u.id, upVariable: !!u.variable, date: u.date && u.date <= TODAY ? u.date : TODAY })),
       skip: () => { const c = Object.assign({}, this.state.coffre); c.ups = c.ups.map((x) => (x.id !== u.id ? x : (normRec(x.recur) ? Object.assign({}, x, { date: advance(x.date || TODAY, x.recur, x.day) }) : Object.assign({}, x, { done: true })))); this.setState({ coffre: c, toast: normRec(u.recur) ? '« ' + u.label + ' » décalée à la prochaine échéance.' : '« ' + u.label + ' » retirée.' }); },
       isRec: !!normRec(u.recur),
       accTxt: 'payé avec : ' + accName(u.acc),
@@ -1606,7 +1654,7 @@ class Component extends DCLogic {
       const amountLabel = { tri: 'Montant', mv: F.kind === 'out' && F.shared ? 'Montant total payé' : 'Montant', env: 'Budget mensuel (laisse vide : pas de budget)', potAdd: 'Montant', debt: 'Montant', up: 'Montant (laisse vide si tu ne sais pas encore)', acc: 'Solde actuel (optionnel)' }[F.mode];
       const labelLabel = { mv: 'Libellé (optionnel)', env: 'Nom', pot: 'Nom', debt: 'Pour quoi ? (optionnel)', up: 'Quoi ?', acc: 'Nom du compte' }[F.mode];
       ff = {
-        title: T[F.mode], isMv: isMv,
+        title: F.upPart ? 'Dépense pour « ' + F.upLabel + ' »' : T[F.mode], isMv: isMv,
         kindChips: isMv && !F.id ? [['out', 'Dépense'], ['in', 'Revenu'], ['move', 'Virement']].map((o) => ({ l: o[1], style: chip(F.kind === o[0]), pick: () => fset({ kind: o[0] }) })) : [],
         hasKind: isMv && !F.id,
         showAmount: !!amountLabel, amountLabel: amountLabel || '', amount: F.amount, onAmount: (ev) => fset({ amount: ev.target.value }),
@@ -1636,7 +1684,7 @@ class Component extends DCLogic {
         showTarget: F.mode === 'pot', target: F.target || '', onTarget: (ev) => fset({ target: ev.target.value }),
         showDir: F.mode === 'potAdd', dirChips: [['add', 'Mettre de côté'], ['take', 'Reprendre']].map((o) => ({ l: o[1], style: chip(F.dir === o[0]), pick: () => fset({ dir: o[0] }) })),
         showLiquid: F.mode === 'acc', liquidChips: [[true, 'Compte dans les liquidités'], [false, 'Épargne bloquée / à part']].map((o) => ({ l: o[1], style: chip(F.liquid === o[0]), pick: () => fset({ liquid: o[0] }) })),
- hint: isTri ? triLabel + '. Note ici l’argent qui passe réellement entre toi et la coloc pour équilibrer le Tricount.' : F.mode === 'potAdd' ? 'L’argent reste sur ton compte, mais il ne compte plus dans tes liquidités disponibles.' : (F.upId ? (F.upVariable ? 'Montant variable : vérifie le montant réel (relevé, avis APL…) et corrige-le si besoin. ' : '') + 'La dépense prévue sera marquée payée (ou passera à la prochaine échéance si elle se répète).' : (F.debtId ? 'La dette sera marquée réglée.' : (F.mode === 'acc' ? 'Le solde actuel sert de point de départ : les mouvements notés ensuite s’y ajoutent.' : ''))),
+ hint: isTri ? triLabel + '. Note ici l’argent qui passe réellement entre toi et la coloc pour équilibrer le Tricount.' : F.mode === 'potAdd' ? 'L’argent reste sur ton compte, mais il ne compte plus dans tes liquidités disponibles.' : (F.upPart ? 'Cette dépense sera reliée à « ' + F.upLabel + ' » : elle compte dans le montant prévu, sans doublon. ' : '') + (F.upId && !F.upPart ? (F.upVariable ? 'Montant variable : vérifie le montant réel (relevé, avis APL…) et corrige-le si besoin. ' : '') + 'La dépense prévue sera marquée payée (ou passera à la prochaine échéance si elle se répète).' : (F.debtId ? 'La dette sera marquée réglée.' : (F.mode === 'acc' ? 'Le solde actuel sert de point de départ : les mouvements notés ensuite s’y ajoutent.' : ''))),
         hasAlt: !!F.debtId, altLabel: 'Juste marquer réglée (sans mouvement sur mes comptes)',
         alt: () => { const c = Object.assign({}, this.state.coffre); c.debts = c.debts.map((d) => (d.id === F.debtId ? Object.assign({}, d, { settled: TODAY }) : d)); this.setState({ coffre: c, cfForm: null, toast: 'Marquée réglée.' }); },
         save: saveForm, cancel: () => this.setState({ cfForm: null }), hasDelete: !!F.id && F.mode !== 'potAdd', del: delForm
@@ -1673,7 +1721,11 @@ class Component extends DCLogic {
       recTotal: 'Environ ' + eur(upOpen.filter((u) => !!normRec(u.recur) && u.amount).reduce((acc, u) => acc + (normRec(u.recur) === 'hebdo' ? u.amount * 52 / 12 : u.amount / recMonths(u.recur)), 0)) + ' par mois de dépenses récurrentes',
       addRec: () => openForm({ mode: 'up', recur: 'm1' }),
       dueNow: upOpen.filter((u) => u.date && u.date <= TODAY).sort((x, y) => (x.date < y.date ? -1 : 1)).map(upRow), hasDueNow: upOpen.some((u) => u.date && u.date <= TODAY),
-      mvRecent: mvSorted.slice(0, 5).map(mvRow), mvRows: mvSorted.map(mvRow), hasMv: CF.mvts.length > 0, noMv: CF.mvts.length === 0,
+      mvRecent: mvSorted.slice(0, 5).map(mvRow), mvRows: mvSorted.map(mvRow),
+      mvDays: mvDays, noMvFiltered: mvFiltered.length === 0 && CF.mvts.length > 0,
+      mvAccChips: [{ id: '', name: 'Tous les comptes' }].concat(accUsed).map((a) => ({ l: a.name, style: chip(mvAcc === a.id).replace('min-height: 40px', 'min-height: 36px; white-space: nowrap; flex-shrink: 0'), pick: () => this.setState({ cfMvAcc: a.id }) })),
+      mvAccInfo: mvAcc ? (() => { const a = CF.accounts.find((x) => x.id === mvAcc); return mvFiltered.length + ' mouvement' + (mvFiltered.length > 1 ? 's' : '') + (a && known(a) ? ' · solde actuel : ' + eur(balOf(a)) : ''); })() : '',
+      hasMvAccInfo: !!mvAcc, hasMv: CF.mvts.length > 0, noMv: CF.mvts.length === 0,
       debtsOwe: CF.debts.filter((d) => d.sens === 'dette').map(debtRow), debtsOwed: CF.debts.filter((d) => d.sens === 'creance').map(debtRow),
       noOwe: !CF.debts.some((d) => d.sens === 'dette'), noOwed: !CF.debts.some((d) => d.sens === 'creance'),
       oweTotal: eur(iOwe), owedTotal: eur(owedMe),
@@ -1938,7 +1990,7 @@ class Component extends DCLogic {
           const kw = x.replace(/[’']/g, ' ').split(/\s+/).filter((w) => w && !STOP.test(w)).join(' ');
           return kw.length <= 36 ? kw : kw.slice(0, 34).trim() + '…';
         };
-        const habN = (s.habits || []).length;
+        const habN = habActive.length;
         const byAm = [];
         ids.forEach((id) => {
           const t = byId[id]; if (!t) return;
@@ -1954,7 +2006,7 @@ class Component extends DCLogic {
           for (let c = 0; c < g.items.length; c += 4) msgs.push([g.name + (c === 0 ? ' · tâches prévues' : ' · suite'), g.items.slice(c, c + 4).map((x) => '• ' + short(x)).join('\n')]);
         });
         if (evs.length) msgs.push(['Agenda du jour', evs.slice(0, 4).map((e) => (e.s != null ? fh(e.s) + ' · ' : 'Journée · ') + short(e.t)).join('\n') + (evs.length > 4 ? '\n+ ' + (evs.length - 4) + ' autre' + (evs.length > 5 ? 's' : '') : '')]);
-        if (habN) msgs.push(['Habitudes du jour', (s.habits || []).slice(0, 4).map((h) => '• ' + short(h.name)).join('\n') + (habN > 4 ? '\n+ ' + (habN - 4) : '')]);
+        if (habN) msgs.push(['Habitudes du jour', habActive.slice(0, 4).map((h) => '• ' + short(h.name)).join('\n') + (habN > 4 ? '\n+ ' + (habN - 4) : '')]);
         const total = msgs.length + 1;
         const counts = [names.length ? names.length + ' tâche' + (names.length > 1 ? 's' : '') : 'Aucune tâche', habN ? habN + ' habitude' + (habN > 1 ? 's' : '') : '', evs.length ? evs.length + ' évént' + (evs.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
         const sumBody = [counts].concat(byAm.slice(0, 4).map((g) => '• ' + g.name + ' (' + g.items.length + ')')).join('\n') + (byAm.length > 4 ? '\n+ ' + (byAm.length - 4) + ' Amas' : '');
@@ -1967,7 +2019,7 @@ class Component extends DCLogic {
           push('ech-' + addDays(d, 1) + (part > 1 ? '-' + part : ''), d, 20 + (n - part) / 3600, (dueT.length > 1 ? dueT.length + ' échéances demain' : 'Échéance demain') + (n > 1 ? ' (' + part + '/' + n + ')' : ''), dueT.slice(c, c + 4).map((x) => '• ' + short(x)).join('\n'));
         }
         // 3) habitudes pas cochées : le soir à 21 h
-        const left = (s.habits || []).filter((h) => ((s.habitLog || {})[h.id] || []).indexOf(d) < 0).map((h) => h.name);
+        const left = habActive.filter((h) => ((s.habitLog || {})[h.id] || []).indexOf(d) < 0).map((h) => h.name);
         if (left.length) push('hab-' + d, d, 21, 'Habitudes pas encore cochées', left.slice(0, 4).map((x) => '• ' + short(x)).join('\n') + (left.length > 4 ? '\n+ ' + (left.length - 4) : ''));
         // 4) Coffre : le dimanche à 18 h
         if (dow === 0) {
