@@ -1153,7 +1153,13 @@ class Component extends DCLogic {
       const dates = ev.yearly ? ['2026', '2027'].map((y) => y + ev.date.slice(4)) : [ev.date];
       dates.forEach((d) => events.push({ date: d, t: ev.t + (ev.place ? ' · ' + ev.place : ''), color: ev.big ? (ev.color || EVC.color) : EVC.color, tint: EVC.tint, bg: ev.big ? (ev.color || EVC.color) : EVC.color, shared: !!ev.shared, s: ev.s === null ? undefined : ev.s, e: ev.s === null ? undefined : (ev.e === null || ev.e === undefined ? Math.min(24, ev.s + 2) : ev.e), endless: ev.e === null || ev.e === undefined, open: () => openEv(ev) }));
     });
-    if (s.plan && s.plan.accepted && s.calView !== 'partage') s.plan.days.forEach((ids, i) => ids.forEach((pid) => { if (s.plan.fixed[pid]) return; const e = entry(pid); const d = addDays(WEEK0, i); if (!e || e.t.isDone || e.t.due === d) return; events.push({ date: d, t: 'Prévu : ' + e.title, color: '#1c6316', tint: '#eef7ec', shared: false }); }));
+    // Organisation de la semaine : visible dans ta vue ; dans la vue « Partagé » (et le lien d'abonnement), seulement les tâches partagées ou des Amas partagés
+    if (s.plan && s.plan.accepted && (s.plan.week || WEEK0) === WEEK0) s.plan.days.forEach((ids, i) => ids.forEach((pid) => {
+      if (s.plan.fixed[pid]) return; const e = entry(pid); const d = addDays(WEEK0, i); if (!e || e.t.isDone || e.t.due === d) return;
+      const hh = String(pid).split('#')[1];
+      const shr = R.organisation !== false && (!!e.t.isShared || !!s.shareAmas[e.t.amasId]);
+      events.push({ date: d, t: 'Prévu : ' + e.title + (hh && parseFloat(hh) > 0 ? ' (≈ ' + String(parseFloat(hh)).replace('.', ',') + ' h)' : ''), color: '#1c6316', tint: '#eef7ec', shared: shr });
+    }));
     // Calendrier de sa copine (lien iCloud public) : masqué par défaut, sauf les événements épinglés, toujours visibles
     const gfName = ((s.gfCal || {}).name || '').trim() || 'Ma copine';
     if ((s.gfCal || {}).url && (!this.gfCache || this.gfCache.url !== s.gfCal.url) && !this._gfPending) { this._gfPending = true; setTimeout(() => { this._gfPending = false; this.gfRefresh(true); }, 800); }
@@ -1253,7 +1259,8 @@ class Component extends DCLogic {
       { k: 'travail', l: 'Mes horaires de travail', sub: 'Partagés avec leur nom (« Travail »)' },
       { k: 'travailDetail', l: 'Garder le nom « Travail »', sub: 'Désactivé : affiché en « Occupé » à la place' },
       { k: 'evenements', l: 'Les événements', sub: 'Ex. : release party, concerts, tournages' },
-      { k: 'grandes', l: 'Les grandes dates', sub: 'Ex. : fin de contrat, nouveau travail' }
+      { k: 'grandes', l: 'Les grandes dates', sub: 'Ex. : fin de contrat, nouveau travail' },
+      { k: 'organisation', l: 'Mon organisation de la semaine', sub: 'Les tâches prévues chaque jour, si elles sont partagées ou dans un Amas partagé' }
     ].map((r) => { const v = sw(R[r.k] !== false); return { l: r.l, sub: r.sub, switchStyle: v.track, knobStyle: v.knob, toggle: () => this.setState({ rules: Object.assign({}, this.state.rules, { [r.k]: this.state.rules[r.k] === false }) }) }; });
     const amasShare = AM.map((a) => ({ name: a.name, style: chip(!!s.shareAmas[a.id], a.color), toggle: () => this.setState({ shareAmas: Object.assign({}, this.state.shareAmas, { [a.id]: !this.state.shareAmas[a.id] }) }) }));
 
