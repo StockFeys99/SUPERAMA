@@ -1142,7 +1142,7 @@ class Component extends DCLogic {
     // ---------- Calendrier
     const evStyle = (color, tint) => 'font-size: 13px; font-weight: 600; line-height: 1.35; padding: 6px 10px; border-radius: 8px; background: ' + tint + '; color: ' + color;
     const R = s.rules;
-    let events = all.filter((t) => t.due && !t.isDone && !t.dueLabel).map((t) => ({ date: t.due, t: t.t, color: t.amasColor, tint: t.amasTint, shared: !!t.shared || (t.kind === 'evenement' && R.evenements) || !!s.shareAmas[t.amasId] }));
+    let events = all.filter((t) => t.due && /^\d{4}-\d{2}-\d{2}$/.test(t.due) && !t.isDone && t.dueMode !== 'after' && t.type !== 'L').map((t) => ({ date: t.due, t: t.t, color: t.amasColor, tint: t.amasTint, shared: !!t.shared || (t.kind === 'evenement' && R.evenements) || !!s.shareAmas[t.amasId] }));
     const EVC = { color: '#c2570c', tint: '#fdeee2' };
     const nextOcc = (ev) => { if (!ev.yearly) return ev.date; let d = TODAY.slice(0, 4) + ev.date.slice(4); if (d < TODAY) d = String(parseInt(TODAY.slice(0, 4), 10) + 1) + ev.date.slice(4); return d; };
     const bigEvents = (s.calEvents || []).filter((e) => e.big).map((e) => ({ date: nextOcc(e), t: e.t, color: e.color || EVC.color })).filter((e) => e.date >= TODAY).sort((x, y) => (x.date < y.date ? -1 : 1));
