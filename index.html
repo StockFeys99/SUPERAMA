@@ -1060,6 +1060,23 @@ input,textarea{font-size:16px}
 </sc-for>
 </div>
 <div style="font-size: 12px; color: #4a4e63; line-height: 1.45">Et pour une tâche précise : glisse-la vers la gauche puis touche « Partager ».</div>
+<div style="border-top: 1px solid #eceef4; padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+<button onClick="{{scToggle}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e1e3ec; background: #fafbfd; text-align: left">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 14px; font-weight: 700; color: #1d1d2b">📲 Dans l’app Calendrier de son iPhone</span><span style="font-size: 12px; color: #5f6377">Un lien d’abonnement : ce calendrier partagé apparaît dans son app Calendrier et se met à jour tout seul</span></span>
+<span style="{{scTrack}}"><span style="{{scKnob}}"></span></span>
+</button>
+<sc-if value="{{scOn}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #3b3f52">Nom affiché chez elle<input value="{{scName}}" onChange="{{onScName}}" style="min-height: 40px; font-size: 15px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #c9ccd8"></label>
+<div style="font-size: 12px; color: #1d1d2b; background: #f3f4f8; border-radius: 10px; padding: 8px 10px; word-break: break-all; user-select: all; -webkit-user-select: all">{{scLink}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-if value="{{scCanShare}}" hint-placeholder-val="{{ true }}"><button onClick="{{scShare}}" style="min-height: 40px; padding: 6px 14px; border-radius: 10px; border: none; background: #1d1d2b; color: #ffffff; font-size: 14px; font-weight: 800">Envoyer le lien…</button></sc-if>
+<button onClick="{{scCopy}}" style="min-height: 40px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b; font-size: 14px; font-weight: 700">Copier</button>
+<button onClick="{{scOpen}}" style="min-height: 40px; padding: 6px 14px; border-radius: 10px; border: 1.5px solid #c9ccd8; background: #ffffff; color: #1d1d2b; font-size: 14px; font-weight: 700">Tester sur ce téléphone</button>
+</div>
+<div style="font-size: 12px; color: #4a4e63; line-height: 1.45">{{scCount}}. Elle voit exactement ce qu’affiche la vue « Partagé » (réglages ci-dessus). Chez elle : touche le lien → « S’abonner ». Le lien est secret : quiconque l’a peut voir ce calendrier.</div>
+<button onClick="{{scRenew}}" style="align-self: flex-start; min-height: 36px; padding: 4px 0; border: none; background: none; color: #a3184a; font-size: 13px; font-weight: 700">Créer un nouveau lien (l’ancien cessera de marcher)</button>
+</sc-if>
+</div>
 </section>
 </sc-if>
 

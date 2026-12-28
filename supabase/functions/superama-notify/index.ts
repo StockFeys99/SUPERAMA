@@ -76,8 +76,59 @@ async function tick() {
   return sent;
 }
 
+// ---------- Calendrier partagé (abonnement iPhone / Google / Outlook)
+// La clé « shareCal » est calculée par l'app : { on, token, name, ev: [{ d, t, s?, e? }] } (heures de Paris).
+const lastSun = (y: number, m: number) => { const d = new Date(Date.UTC(y, m + 1, 0)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.getUTCDate(); };
+const parisOffset = (y: number, mo: number, da: number, h: number) => {
+  const t = Date.UTC(y, mo, da, h) - 3600000; // heure UTC approximative
+  const start = Date.UTC(y, 2, lastSun(y, 2), 1), end = Date.UTC(y, 9, lastSun(y, 9), 1);
+  return t >= start && t < end ? 2 : 1;
+};
+const p2 = (n: number) => String(n).padStart(2, "0");
+const utcStamp = (iso: string, hours: number) => {
+  const [y, mo, da] = iso.split("-").map(Number);
+  const hh = Math.floor(hours), mm = Math.round((hours - hh) * 60);
+  const off = parisOffset(y, mo - 1, da, hh);
+  const d = new Date(Date.UTC(y, mo - 1, da, hh - off, mm));
+  return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + "T" + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + "00Z";
+};
+const esc = (x: string) => String(x || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const fold = (line: string) => { const out: string[] = []; let l = line; while (new TextEncoder().encode(l).length > 74) { let n = 70; while (new TextEncoder().encode(l.slice(0, n)).length > 74) n--; out.push(l.slice(0, n)); l = " " + l.slice(n); } out.push(l); return out.join("\r\n"); };
+async function feed(token: string) {
+  const { data } = await db.from("superama_kv").select("v, updated_at").eq("k", "shareCal").eq("v->>token", token).limit(1);
+  const row = data && data[0];
+  if (!row || !row.v || row.v.on !== true) return new Response("Calendrier introuvable ou désactivé", { status: 404 });
+  const v = row.v as { name?: string; ev?: { d: string; t: string; s?: number; e?: number }[] };
+  const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Superama//Calendrier partage//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:" + esc(v.name || "Superama"), "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+  const seen: Record<string, number> = {};
+  for (const e of (v.ev || []).slice(0, 1500)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.d)) continue;
+    let base = e.d + "|" + e.t + "|" + (e.s ?? "j");
+    seen[base] = (seen[base] || 0) + 1; if (seen[base] > 1) base += "#" + seen[base];
+    let h = 0; for (const c of base) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    lines.push("BEGIN:VEVENT", "UID:" + h.toString(16) + "-" + e.d + "@superama", "DTSTAMP:" + now, "SUMMARY:" + esc(e.t));
+    if (typeof e.s === "number") {
+      const end = typeof e.e === "number" && e.e > e.s ? e.e : Math.min(24, e.s + 1);
+      lines.push("DTSTART:" + utcStamp(e.d, e.s), "DTEND:" + (end >= 24 ? utcStamp(e.d, 23.99) : utcStamp(e.d, end)));
+    } else {
+      const [y, mo, da] = e.d.split("-").map(Number); const n = new Date(Date.UTC(y, mo - 1, da + 1));
+      lines.push("DTSTART;VALUE=DATE:" + e.d.replace(/-/g, ""), "DTEND;VALUE=DATE:" + n.getUTCFullYear() + p2(n.getUTCMonth() + 1) + p2(n.getUTCDate()), "TRANSP:TRANSPARENT");
+    }
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return new Response(lines.map(fold).join("\r\n") + "\r\n", { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache, max-age=0", "Content-Disposition": "inline; filename=superama.ics" } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "GET") {
+    const tok = new URL(req.url).searchParams.get("feed") || "";
+    if (!/^[a-f0-9]{32,64}$/.test(tok)) return new Response("Lien invalide", { status: 404 });
+    try { return await feed(tok); } catch (e) { console.error(e); return new Response("Erreur", { status: 500 }); }
+  }
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch (_) { /* vide */ }
   const action = String(body.action || "");

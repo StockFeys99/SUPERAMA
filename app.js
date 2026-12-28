@@ -18,7 +18,7 @@ class Component extends DCLogic {
       this.setState({ gfTick: Date.now(), toast: force ? events.length + ' événements récupérés.' : this.state.toast });
     });
   }
-  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins', 'offDays', 'shiftsWeek', 'shiftsNext', 'missedPrev', 'missedSeen'];
+  static KEEP = ['done', 'doneAt', 'inbox', 'extra', 'newProjects', 'edits', 'pedits', 'shifts', 'plan', 'rules', 'shareAmas', 'ans', 'timeFb', 'hidden', 'hess', 'sport', 'prio', 'reviewDone', 'archived', 'deleted', 'archivedProj', 'deletedProj', 'habits', 'habitLog', 'coffre', 'calEvents', 'hideCoffreBoard', 'planHidden', 'fixes', 'notes', 'noteTagSets', 'todayHidden', 'agMode', 'agModeWide', 'appLock', 'snooze', 'urgent', 'snoozeTxt', 'notifPlan', 'gfCal', 'gfOn', 'gfPins', 'offDays', 'shiftsWeek', 'shiftsNext', 'missedPrev', 'missedSeen', 'shareCal'];
   constructor(props) {
     super(props);
     const R_MVTS = [];
@@ -1172,6 +1172,17 @@ class Component extends DCLogic {
     s.shifts.forEach((sh2, i) => {
       if (sh2 && !sh2.repos) events.push({ date: addDays(WEEK0, i), t: (partage && R.travailDetail === false) ? 'Occupé' : 'Travail', color: '#ffffff', tint: '#3b3f52', shared: R.travail, s: sh2.s, e: sh2.e });
     });
+    // Abonnement au calendrier partagé (app Calendrier de l'iPhone, Google…) : la liste est recalculée ici et synchronisée (clé « shareCal »)
+    const SC = s.shareCal || {};
+    if (SC.on && SC.token) {
+      const lo = addDays(TODAY, -14), hi = addDays(TODAY, 180), fe = [];
+      const workT = R.travailDetail === false ? 'Occupé' : 'Travail';
+      events.forEach((e) => { if (!e.shared || e.gf || e.date < lo || e.date > hi) return; const t = e.t === 'Travail' ? workT : e.t; fe.push(e.s === undefined ? { d: e.date, t: t } : { d: e.date, t: t, s: e.s, e: e.e }); });
+      if (R.travail !== false && s.shiftsNext && s.shiftsNext.week === addDays(WEEK0, 7)) (s.shiftsNext.days || []).forEach((sh2, i) => { if (sh2 && !sh2.repos) fe.push({ d: addDays(WEEK0, 7 + i), t: workT, s: sh2.s, e: sh2.e }); });
+      fe.sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : (x.s || 0) - (y.s || 0)));
+      const fj = JSON.stringify(fe);
+      if (fj !== JSON.stringify(SC.ev || [])) setTimeout(() => { const c = this.state.shareCal || {}; if (c.on && JSON.stringify(c.ev || []) !== fj) this.setState({ shareCal: Object.assign({}, c, { ev: JSON.parse(fj) }) }); }, 0);
+    }
     if (partage) events = events.filter((e) => e.shared);
     const evOn = (iso) => events.filter((e) => e.date === iso).sort((x, y) => (x.s === undefined ? -1 : (y.s === undefined ? 1 : x.s - y.s)));
     const monthBase = new Date(toD(TODAY).getFullYear(), toD(TODAY).getMonth() + (s.monthOff || 0), 1, 12);
@@ -2426,7 +2437,25 @@ class Component extends DCLogic {
           pin: () => { const pp = Object.assign({}, this.state.gfPins || {}); if (pp[g.key]) delete pp[g.key]; else pp[g.key] = { t: g.t, date: g.date, s: g.s, e: g.e, allDay: !!g.allDay, place: g.place || '' }; this.setState({ gfPins: pp }); } };
       })(),
       gfSelClose: () => this.setState({ gfSel: null }),
-      calHint: partage ? 'Ce que voit ta copine : uniquement ce que tes règles de partage autorisent, avec les noms d’origine (deuxième lien d’abonnement, séparé du tien).' : 'Ton calendrier complet. Il apparaîtra aussi dans l’app Calendrier de ton iPhone (abonnement, lecture seule).',
+      calHint: partage ? 'Ce que voit ta copine : uniquement ce que tes règles de partage autorisent. Pour qu’elle l’ait dans l’app Calendrier de son iPhone : Réglages du calendrier partagé › « Dans l’app Calendrier de son iPhone ».' : 'Ton calendrier complet (visible seulement par toi).',
+      ...(() => {
+        const sc = s.shareCal || {};
+        const url = sc.token ? 'https://batydoicgjpjqdzsauye.supabase.co/functions/v1/superama-notify?feed=' + sc.token : '';
+        const web = url.replace(/^https:/, 'webcal:');
+        const newTok = () => { const a2 = new Uint8Array(16); crypto.getRandomValues(a2); return Array.from(a2, (b) => b.toString(16).padStart(2, '0')).join(''); };
+        const v = sw(!!sc.on);
+        return {
+          scOn: !!sc.on, scOff: !sc.on, scTrack: v.track, scKnob: v.knob,
+          scToggle: () => { const c = this.state.shareCal || {}; this.setState({ shareCal: Object.assign({ name: 'Superama' }, c, { on: !c.on, token: c.token || newTok() }), toast: c.on ? 'Abonnement coupé : le calendrier ne se met plus à jour chez elle (il disparaîtra à sa prochaine actualisation).' : 'Lien d’abonnement créé.' }); },
+          scLink: web, scCount: (sc.ev || []).length + ' élément' + ((sc.ev || []).length > 1 ? 's' : '') + ' partagé' + ((sc.ev || []).length > 1 ? 's' : '') + ' (14 jours passés → 6 mois à venir)',
+          scName: sc.name || 'Superama', onScName: (ev) => this.setState({ shareCal: Object.assign({}, this.state.shareCal || {}, { name: ev.target.value.slice(0, 60) }) }),
+          scCopy: () => { const done = () => this.setState({ toast: 'Lien copié. Envoie-le-lui par message.' }); try { navigator.clipboard.writeText(web).then(done, () => this.setState({ toast: 'Copie impossible : sélectionne le lien à la main.' })); } catch (e) { this.setState({ toast: 'Copie impossible : sélectionne le lien à la main.' }); } },
+          scCanShare: typeof navigator !== 'undefined' && !!navigator.share,
+          scShare: () => { try { navigator.share({ title: 'Mon calendrier Superama', text: 'Touche ce lien sur ton iPhone pour t’abonner à mon calendrier (Calendrier › S’abonner) :\n' + web }).catch(() => {}); } catch (e) {} },
+          scOpen: () => { location.href = web; },
+          scRenew: () => { const c = this.state.shareCal || {}; this.setState({ shareCal: Object.assign({}, c, { token: newTok() }), toast: 'Nouveau lien créé : l’ancien ne marche plus. Renvoie le nouveau.' }); }
+        };
+      })(),
       toggleRules: () => this.setState({ rulesOpen: !this.state.rulesOpen }), rulesOpen: s.rulesOpen, rulesBtn: s.rulesOpen ? 'Fermer les réglages du partage' : 'Réglages du calendrier partagé',
       ruleToggles: ruleToggles, amasShare: amasShare,
       monthLabel: MONTHS[mM].charAt(0).toUpperCase() + MONTHS[mM].slice(1) + ' ' + mY,
